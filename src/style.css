@@ -510,12 +510,6 @@ dialog p {
   color: #bdc6df;
   font-size: 14px;
 }
-#import {
-  width: auto;
-  padding: 0 1.4rem;
-  border-radius: 2rem;
-  font-size: max(12px, 1.05rem);
-}
 #notice {
   margin-right: auto;
   max-width: 43%;

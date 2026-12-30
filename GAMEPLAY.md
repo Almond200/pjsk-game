@@ -2,7 +2,7 @@
 
 Choose Test at the start of the library, then Select, choose effects and tap Start show. Use two fingers
 for pairs. There is one original 25-second exercise with a 120 BPM pulse.
-Choose Ready to browse the playable catalog. Start show loads the selected SUS chart over the network. Playback uses a synthesized pulse with a count-in and a stronger beat at measure starts. Tempo changes follow the chart. In Settings → Audio, choose Pulse or Click under Beat sound, or set Beat volume to zero. The blue language icon changes titles
+Choose All to browse the catalog. Start show loads the selected SUS chart over the network. Playback uses a synthesized pulse with a count-in and a stronger beat at measure starts. Tempo changes follow the chart. In Settings → Audio, choose Pulse or Click under Beat sound, or set Beat volume to zero. The blue language icon changes titles
 and title sorting. Search accepts either title or the Japanese reading.
 
 In Settings → Display, adjust Screen size from 50% to 100% in 5% steps. The preview updates as you drag. The border surrounds gameplay only. Menus and results stay full size.
@@ -88,40 +88,7 @@ Great and Good contribute 100%, 70% and 50% respectively after effects.
 S starts at 95%, A at 85%, B at 70%, C at 50% and D below 50%. Early and
 late count timing errors, excluding direction penalties and misses.
 
-## Importing your charts
-
-Choose **Import charts** in the library. Select multiple JSON files or one
-JSON array of chart objects. Each object identifies an existing song ID from
-[songs.json](songs.json) and an available difficulty. The following is a
-short invented exercise showing the format, with timing clicks only.
-
-```json
-{
-  "musicId": 1,
-  "difficulty": "Expert",
-  "bpm": 120,
-  "duration": 7500,
-  "notes": [
-    {"kind":"tap","t":2500,"x":3},
-    {"kind":"flick","t":3500,"x":9,"dir":1},
-    {"kind":"hold","t":4500,"x":4,"end":6000,"to":8,"width":3},
-    {"kind":"trace","t":6500,"x":8}
-  ]
-}
-```
-
-Times are milliseconds. Use a two-second lead-in and leave at least 500 ms
-at the end. Lane centers and widths must fit inside 0–12. Default width
-is 3. Direction is -1 for left, 1 for right, or 0 for any direction.
-Set flick to true on a hold for a flick ending and gold to true for a
-critical note. Only single-tempo charts are supported.
-
-Each batch is checked before writing. Duplicate keys within a batch are
-rejected. Replacing a saved chart requires confirmation. **Ready** shows
-playable difficulties including the regional catalog and Test. Local imports take priority over the regional version on this device.
-Imports use IndexedDB on this browser and site. Keep the files as backups.
-They do not sync between GitHub Pages and Apps Script, and clearing site
-data erases them. This importer does not read images, links or audio.
+Previously imported charts still take priority on the device and site where they were saved. Clearing browser site data removes these local copies.
 
 ## Show settings
 

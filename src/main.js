@@ -3,7 +3,7 @@ import { library, chartPath, downloadChart } from "./library.js";
 import { sound } from "./game/sound.js";
 import { setupOptions } from "./settings.js";
 import { defaultTeam, skills } from "./game/team.js";
-import { chartKey, chartStore, readCharts } from "./charts.js";
+import { chartKey, chartStore } from "./charts.js";
 import { play } from "./game/play.js";
 import { testChart } from "./game/practice.js";
 const prefs = (() => {
@@ -45,9 +45,7 @@ import {
   ChevronRight,
   Clock3,
   AudioWaveform,
-  FileUp,
   Settings,
-  Play,
 } from "lucide";
 import { browse, difficulties } from "./catalog";
 const icons = {
@@ -68,9 +66,7 @@ const icons = {
   ChevronRight,
   Clock3,
   AudioWaveform,
-  FileUp,
   Settings,
-  Play,
 };
 const icon = (name) => `<i data-lucide="${name}"></i>`;
 const $ = (s) => document.querySelector(s);
@@ -91,7 +87,6 @@ let catalog = [],
   review = false;
 const categories = {
   All: "music",
-  Ready: "play",
   Saved: "heart",
   VS: "audio-lines",
   Leo: "guitar",
@@ -140,19 +135,13 @@ function playable(s, i) {
 function syncDifficulty() {
   if (!song) return;
   if (song.id === practice.id) state.difficulty = 3;
-  if ((state.category === "Ready" || song.region) && !currentChart())
+  if (song.region && !currentChart())
     state.difficulty = song.levels.findIndex((_, i) => playable(song, i));
 }
 function render(reset = false) {
-  const ready = state.category === "Ready";
-  const source = ready
-    ? catalog.filter(
-        (s) => s.selectable && s.levels.some((_, i) => playable(s, i)),
-      )
-    : catalog;
-  visible = browse(source, {
+  visible = browse(catalog, {
     ...state,
-    category: ready ? "All" : tags[state.category] || state.category,
+    category: tags[state.category] || state.category,
   });
   if (!visible.includes(song)) song = visible[0];
   syncDifficulty();
@@ -178,7 +167,6 @@ function render(reset = false) {
       .join("") || "<p>No matches. Try another search or filter.</p>";
   if (reset) grid.scrollTop = 0;
   $("section").hidden = review;
-  $("#import").hidden = review;
   $("#notice").hidden = review;
   $("article").hidden = !review;
   details();
@@ -198,8 +186,8 @@ function details() {
  )
    .filter((t) => song.tags.includes(tags[t]))
    .join(" • ")}</div>
- <div class="diff">${difficulties.map((name, i) => `<button data-level="${i}" aria-pressed="${i === d}" ${review || !song.levels[i] || (state.category === "Ready" && !playable(song, i)) ? "disabled" : ""}><b>${song.levels[i] || "–"}</b>${name}</button>`).join("")}</div>
- <footer>${review ? (currentChart() ? '<button id="launch">Start show</button>' : "<strong>No chart imported</strong>") : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? "Select " + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
+ <div class="diff">${difficulties.map((name, i) => `<button data-level="${i}" aria-pressed="${i === d}" ${review || !song.levels[i] ? "disabled" : ""}><b>${song.levels[i] || "–"}</b>${name}</button>`).join("")}</div>
+ <footer>${review ? (currentChart() ? '<button id="launch">Start show</button>' : "<strong>Chart unavailable</strong>") : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? "Select " + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
   }
   createIcons({ icons });
 }
@@ -244,8 +232,7 @@ $("#layout").onclick = () => {
   focusSong(song);
 };
 function level(i) {
-  if (!song?.levels[i] || (state.category === "Ready" && !playable(song, i)))
-    return;
+  if (!song?.levels[i]) return;
   state.difficulty = i;
   render();
   focusSong(song);
@@ -412,33 +399,6 @@ $("#slots").onchange = (e) => {
   team[i] = e.target.value;
   prefs["effect" + i] = team[i];
   showTeam();
-};
-$("#import").onclick = () => $("#files").click();
-$("#files").onchange = async (e) => {
-  const files = [...e.target.files];
-  e.target.value = "";
-  if (!files.length) return;
-  const notice = $("#notice");
-  try {
-    const entries = await readCharts(files, catalog);
-    if (
-      entries.some((entry) => charts.has(entry.key)) &&
-      !confirm("Replace matching charts on this device?")
-    )
-      return;
-    await chartStore(entries);
-    for (const entry of entries) charts.set(entry.key, entry.chart);
-    const first = entries[0];
-    song = catalog.find((s) => s.id === first.musicId);
-    state.category = "Ready";
-    input.value = state.query = "";
-    state.difficulty = first.d;
-    render();
-    focusSong(song);
-    notice.textContent = entries.length + " imported on this device";
-  } catch (error) {
-    notice.textContent = error.message;
-  }
 };
 $("#back").onclick = () => router.back(path("songs"));
 $("#full").hidden = !document.fullscreenEnabled;
