@@ -290,6 +290,9 @@
 #play .summary .result {
   padding: 0.58em 0.4em;
 }
+#play .timing span {
+  display: inline-block;
+}
 #play .timing {
   text-align: center;
   font-size: 0.85em;

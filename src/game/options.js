@@ -12,7 +12,7 @@ export const groups = {
   },
   Display: {
     screenSize: ["Screen size", 100, 50, 100, 5, "%"],
-    details: ["Early / Late / Flick", true],
+    details: ["Early / Late / Wrong flick direction", true],
     skin: ["Note style", "Glass", ["Glass", "Solid"]],
     effects: ["Hit effects", "Standard", ["Standard", "Subtle", "Off"]],
     brightness: ["Background brightness", 80, 50, 100, 10, "%"],

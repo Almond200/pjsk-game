@@ -86,11 +86,11 @@ Great and Good contribute 100%, 70% and 50% respectively after effects.
 S starts at 95%, A at 85%, B at 70%, C at 50% and D below 50%. Early and
 late count timing errors, excluding direction penalties and misses.
 
-**Settings → Display → Early / Late / Flick** controls the live indicator.
+**Settings → Display → Early / Late / Wrong flick direction** controls the live indicator.
 Following the [JP options guide](https://pjsekai.com/?4a62ca12fc#xe2e4930),
 Great, Good and Bad show blue Early (FAST) or red Late. The app adds the
 signed error in milliseconds and keeps the latest indicator for 480 ms
-so a hold tick cannot immediately replace it. Yellow Flick marks a direction
+so a hold tick cannot immediately replace it. Yellow WRONG DIRECTION marks a direction
 penalty on an otherwise Perfect flick. Judgments upgraded to Perfect by a
 skill do not count. Results always include totals and the Early/Late split.
 

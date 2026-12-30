@@ -176,7 +176,7 @@ export function play(original, show) {
      <div class="rank">${rank}</div></div>
      <div class="details" style="--perfect:linear-gradient(105deg,${perfectStops.join(",")})">
        ${grades.map((g, i) => `<div class="result" style="color:${gradeColors[i]}"><span>${g}</span><b>${result.counts[i]}</b></div>`).join("")}
-       <div class="timing"><span style="color:${timingColors.Early}">Early ${result.early}</span> · <span style="color:${timingColors.Late}">Late ${result.late}</span> · <span style="color:${timingColors.Flick}">Flick ${result.wrongFlicks}</span></div>
+       <div class="timing"><span style="color:${timingColors.Early}">Early ${result.early}</span> · <span style="color:${timingColors.Late}">Late ${result.late}</span> · <span style="color:${timingColors.Flick}">Wrong flick direction ${result.wrongFlicks}</span></div>
        <div class="balance" aria-hidden="true" style="background:${timed ? `linear-gradient(to right,${timingColors.Early} ${split}%,${timingColors.Late} ${split}%)` : "#41465e"}"></div>
      </div>
      <div class="numbers"><div>Accuracy<b>${(100 * accuracy).toFixed(2)}%</b></div><div>Max combo<b>${result.best} / ${result.total}</b></div><div>Life<b>${result.life}</b></div></div>

@@ -28,7 +28,7 @@ export function timingFor(grade, error, wrong) {
 // A simultaneous Perfect or an automatic hold tick must not clear feedback.
 export function timingLabel(timing, now) {
   if (!timing || now - timing.t >= 480) return "";
-  if (timing.kind === "Flick") return "FLICK";
+  if (timing.kind === "Flick") return "WRONG DIRECTION";
   const ms = Math.round(timing.error);
   return timing.kind.toUpperCase() + " " + (ms > 0 ? "+" : "") + ms + " ms";
 }

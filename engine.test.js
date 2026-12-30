@@ -238,6 +238,6 @@ test("flick penalties are separate and a Perfect lock suppresses corrected penal
     touch(r, "move", 500, 2);
     assert.equal(r.early + r.late, 0);
     assert.equal(r.wrongFlicks, lock ? 0 : 1);
-    assert.equal(timingLabel(r.timing, 500), lock ? "" : "FLICK");
+    assert.equal(timingLabel(r.timing, 500), lock ? "" : "WRONG DIRECTION");
   }
 });
