@@ -57,3 +57,16 @@ npm run build:apps
 ```
 
 The checker loads every indexed difficulty into the engine and checks lanes, timing and the six skill triggers. In this snapshot 4,007 of 4,063 judgment totals matched regional master data. The remaining 56 can differ in maximum combo. Visual scroll speed changes in SUS are currently ignored.
+
+## Page links
+
+Append one of these fragments to the GitHub Pages root or the deployed Apps Script `/exec` URL. Each page opens from a bookmark without a server rewrite. Apps Script uses the Google history API to update the outer URL.
+
+| Fragment | Opens |
+| --- | --- |
+| `#/songs/131/expert` | Library with the song and difficulty selected |
+| `#/team/131/expert` | Team effects for this chart |
+| `#/play/131/expert` | Start confirmation for a fresh run |
+| `#/results/131/expert` | Latest result for this chart in the current tab, or team setup if unavailable |
+
+Use `test` in place of a number for the bundled Expert exercise. Back leaves a show and stops its audio. Reloading gameplay starts from the beginning after confirmation. Result data is kept in memory and session storage when available. Sharing a results URL does not transmit the score.

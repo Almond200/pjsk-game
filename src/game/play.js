@@ -6,8 +6,8 @@ import "./play.css";
 
 export function play(original, show) {
   const settings = show.settings;
-  const chart = prepareChart(original, settings);
-  const beat = 60000 / chart.bpm;
+  const chart = show.saved ? null : prepareChart(original, settings);
+  const beat = chart ? 60000 / chart.bpm : 0;
   const scheduled = new Set();
   let beatIndex = 0;
   let nextBeat = 0,
@@ -19,7 +19,7 @@ export function play(original, show) {
   )
     screen.orientation.lock(screen.orientation.type).catch(() => {});
 
-  const endTime = chart.duration + 1500;
+  const endTime = chart ? chart.duration + 1500 : 1;
   const root = document.createElement("div");
   root.id = "play";
   root.style.setProperty("--screen-scale", settings.screenSize / 100);
@@ -64,7 +64,7 @@ export function play(original, show) {
     for (const source of scheduled) source.stop();
     scheduled.clear();
   }
-  function leave() {
+  function dispose() {
     stop();
     if (settings.orientation) screen.orientation?.unlock?.();
     controller.abort();
@@ -111,25 +111,49 @@ export function play(original, show) {
     sheet.hidden = false;
     sheet.innerHTML =
       '<div><h2>Paused</h2><p>Touch a held lane again when you resume.</p><div class="actions"><button>Exit</button><button id="restart">Retry</button><button id="resume">Resume</button></div></div>';
-    find(".actions button").onclick = leave;
+    find(".actions button").onclick = show.exit;
     find("#restart").onclick = intro;
     find("#resume").onclick = begin;
   }
-  function outcome() {
-    return !run.life
+  function outcome(data = run, total = run.notes.length) {
+    return !data.life
       ? "Practice complete"
-      : run.counts[0] === run.notes.length
+      : data.counts[0] === total
         ? "All perfect"
-        : run.best === run.notes.length
+        : data.best === total
           ? "Full combo"
           : "Show clear";
   }
   function finish() {
     stop();
-    const status = outcome();
+    const key = "best:" + show.key;
+    const previous = Number(show.prefs[key]) || 0;
+    if (run.score > previous)
+      try {
+        show.prefs[key] = String(run.score);
+      } catch {}
+    const { score, life, best, counts, early, late, wrongFlicks } = run;
+    const result = {
+      score,
+      life,
+      best,
+      counts,
+      early,
+      late,
+      wrongFlicks,
+      total: run.notes.length,
+      previous,
+    };
+    show.complete(result);
+    summary(result);
+  }
+  function summary(result) {
+    const { previous } = result;
+    find(".playfield").hidden = true;
+    const status = outcome(result, result.total);
     const accuracy =
-      (run.counts[0] + 0.7 * run.counts[1] + 0.5 * run.counts[2]) /
-      run.notes.length;
+      (result.counts[0] + 0.7 * result.counts[1] + 0.5 * result.counts[2]) /
+      result.total;
     const rank =
       accuracy >= 0.95
         ? "S"
@@ -140,26 +164,20 @@ export function play(original, show) {
             : accuracy >= 0.5
               ? "C"
               : "D";
-    const key = "best:" + show.key;
-    const previous = Number(show.prefs[key]) || 0;
-    if (run.score > previous)
-      try {
-        show.prefs[key] = String(run.score);
-      } catch {}
     sheet.hidden = false;
     sheet.className = "sheet summary";
     sheet.innerHTML = `<div>
      <div class="songResult">${show.jacket}<div><small>${show.difficulty} · LV. ${show.level}</small><h2 class="track"></h2><div class="artist"></div></div></div>
-     <div class="total"><small>${status}</small><h2>${run.score.toLocaleString()}</h2>
-     <div>${run.score > previous ? "New best" : "Best · " + previous.toLocaleString()}</div>
+     <div class="total"><small>${status}</small><h2>${result.score.toLocaleString()}</h2>
+     <div>${result.score > previous ? "New best" : "Best · " + previous.toLocaleString()}</div>
      <div class="rank">${rank}</div></div>
-     <div class="details">${grades.map((g, i) => '<div class="result">' + g + "<b>" + run.counts[i] + "</b></div>").join("")}
-     <div class="timing">Early ${run.early} &nbsp; · &nbsp; Late ${run.late} &nbsp; · &nbsp; Flick ${run.wrongFlicks}</div></div>
-     <div class="numbers"><div>Accuracy<b>${(100 * accuracy).toFixed(2)}%</b></div><div>Max combo<b>${run.best} / ${run.notes.length}</b></div><div>Life<b>${run.life}</b></div></div>
+     <div class="details">${grades.map((g, i) => '<div class="result">' + g + "<b>" + result.counts[i] + "</b></div>").join("")}
+     <div class="timing">Early ${result.early} &nbsp; · &nbsp; Late ${result.late} &nbsp; · &nbsp; Flick ${result.wrongFlicks}</div></div>
+     <div class="numbers"><div>Accuracy<b>${(100 * accuracy).toFixed(2)}%</b></div><div>Max combo<b>${result.best} / ${result.total}</b></div><div>Life<b>${result.life}</b></div></div>
      <div class="actions"><button>Team</button><button id="restart">Play again</button></div></div>`;
     identify();
-    find(".actions button").onclick = leave;
-    find("#restart").onclick = intro;
+    find(".actions button").onclick = show.exit;
+    find("#restart").onclick = show.replay;
   }
   function step() {
     elapsed = performance.now() - start;
@@ -244,7 +262,7 @@ export function play(original, show) {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key === "Escape") active ? pause() : leave();
+      if (e.key === "Escape") active ? pause() : show.exit();
     },
     opts,
   );
@@ -282,8 +300,8 @@ export function play(original, show) {
     },
     opts,
   );
-  window.addEventListener("popstate", leave, opts);
-  if (settings.check) {
+  if (show.saved) summary(show.saved);
+  else if (settings.check || show.direct) {
     sheet.innerHTML =
       "<div><h2>Show settings</h2><p>Speed " +
       settings.speed.toFixed(2) +
@@ -292,7 +310,8 @@ export function play(original, show) {
       " ms · Mirror " +
       (settings.mirror ? "on" : "off") +
       '</p><div class="actions"><button>Back</button><button id="restart">Start</button></div></div>';
-    find(".actions button").onclick = leave;
+    find(".actions button").onclick = show.exit;
     find("#restart").onclick = intro;
   } else intro();
+  return dispose;
 }

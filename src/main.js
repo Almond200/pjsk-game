@@ -1,3 +1,4 @@
+import { navigation, pathFor, resolvePage } from "./routes.js";
 import { library, chartPath, downloadChart } from "./library.js";
 import { sound } from "./game/sound.js";
 import { setupOptions } from "./settings.js";
@@ -183,6 +184,8 @@ function render(reset = false) {
   details();
 }
 function details() {
+  if (routing && !review)
+    router.write(pathFor("songs", song, state.difficulty), true);
   if (!song) phone.innerHTML = "<p>No song selected</p>";
   else {
     const saved = state.favorites.has(song.id);
@@ -247,39 +250,118 @@ function level(i) {
   render();
   focusSong(song);
 }
-phone.onclick = async (e) => {
-  const b = e.target.closest("button");
-  if (b?.id === "launch" && review && currentChart() && !$("#play")) {
-    if (b.disabled) return;
-    sound.unlock();
-    b.disabled = true;
-    b.textContent = "Loading…";
-    const key = chartKey(song.id, state.difficulty);
-    let chart = charts.get(key);
-    try {
-      chart ??= await downloadChart(song, state.difficulty);
-    } catch (error) {
-      console.error(error);
-      b.disabled = false;
-      b.textContent = "Load failed · Retry";
-      return;
+let routing = false,
+  dispose,
+  generation = 0;
+const router = navigation(window, openPage);
+const path = (page) => pathFor(page, song, state.difficulty);
+const results = new Map();
+function lastResult(key) {
+  if (results.has(key)) return results.get(key);
+  try {
+    const r = JSON.parse(sessionStorage.getItem("result:" + key));
+    if (
+      Array.isArray(r?.counts) &&
+      r.counts.length === 5 &&
+      [
+        r.score,
+        r.previous,
+        r.life,
+        r.best,
+        r.total,
+        r.early,
+        r.late,
+        r.wrongFlicks,
+        ...r.counts,
+      ].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+      r.total > 0
+    )
+      return r;
+  } catch {}
+}
+function openPage(url) {
+  generation++;
+  dispose?.();
+  dispose = null;
+  document.querySelector("dialog[open]")?.close();
+  const route = resolvePage(url, catalog);
+  if (route.song) {
+    song = route.song;
+    state.difficulty = route.difficulty;
+    if (!visible.includes(song)) {
+      state.category = "All";
+      input.value = state.query = "";
     }
-    if (!b.isConnected || !review || $("#play")) return;
-    b.disabled = false;
-    b.textContent = "Start show";
-    play(chart, {
-      title: song.title,
-      artist: song.artist,
-      jacket: jacket(song),
-      difficulty: difficulties[state.difficulty],
-      level: song.levels[state.difficulty],
-      team: [...team],
-      key: chartKey(song.id, state.difficulty),
-      prefs,
-      settings,
-    });
+  }
+  review = route.page !== "songs";
+  routing = true;
+  render();
+  if (!review) {
+    focusSong(song);
     return;
   }
+  const saved =
+    route.page === "results" && lastResult(chartKey(song.id, state.difficulty));
+  if (!currentChart() || (route.page === "results" && !saved)) {
+    router.write(path("team"), true);
+    if (!saved && route.page === "results")
+      $("#launch")?.before("No result in this tab. ");
+    return;
+  }
+  if (route.page === "play" || saved) launch(true, saved);
+}
+async function launch(direct = false, saved = null, replay = false) {
+  const b = $("#launch");
+  if (!b || b.disabled || $("#play")) return;
+  const token = ++generation;
+  if (!direct) sound.unlock();
+  b.disabled = true;
+  b.textContent = "Loading…";
+  const key = chartKey(song.id, state.difficulty);
+  let chart = charts.get(key);
+  try {
+    if (!saved) chart ??= await downloadChart(song, state.difficulty);
+  } catch (error) {
+    if (token !== generation) return;
+    console.error(error);
+    router.write(path("team"), true);
+    details();
+    $("#launch").textContent = "Load failed · Retry";
+    return;
+  }
+  if (token !== generation || !review) return;
+  details();
+  if (!direct) router.write(path("play"), replay);
+  dispose = play(chart, {
+    title: song.title,
+    artist: song.artist,
+    jacket: jacket(song),
+    difficulty: difficulties[state.difficulty],
+    level: song.levels[state.difficulty],
+    team: [...team],
+    key,
+    prefs,
+    settings,
+    saved,
+    direct,
+    exit: () => router.back(path("team")),
+    replay: () => {
+      dispose();
+      dispose = null;
+      launch(false, null, true);
+    },
+    complete(result) {
+      results.set(key, result);
+      try {
+        sessionStorage.setItem("result:" + key, JSON.stringify(result));
+      } catch {}
+      router.write(path("results"), true);
+    },
+  });
+}
+phone.onclick = (e) => {
+  const b = e.target.closest("button");
+  if (b?.id === "launch" && review && currentChart()) return launch();
   if (!b || b.disabled || (review && b.id !== "save")) return;
   if (b.dataset.level) level(+b.dataset.level);
   if (b.id === "random")
@@ -301,11 +383,7 @@ phone.onclick = async (e) => {
   }
   if (b.id === "choose" && canSelect(song)) {
     review = true;
-    history.pushState(
-      { song: song.id, difficulty: state.difficulty },
-      "",
-      "#team",
-    );
+    router.write(path("team"));
     render();
   }
 };
@@ -362,15 +440,7 @@ $("#files").onchange = async (e) => {
     notice.textContent = error.message;
   }
 };
-$("#back").onclick = () => history.back();
-window.onpopstate = () => {
-  review =
-    location.hash === "#team" &&
-    canSelect(song) &&
-    history.state?.song === song.id;
-  render();
-  focusSong(song);
-};
+$("#back").onclick = () => router.back(path("songs"));
 $("#full").hidden = !document.fullscreenEnabled;
 $("#full").onclick = () =>
   document.fullscreenElement
@@ -402,7 +472,7 @@ window.onkeydown = (e) => {
   )
     return;
   if (review) {
-    if (e.key === "Escape") history.back();
+    if (e.key === "Escape") $("#back").click();
     return;
   }
   if (/^[1-6]$/.test(e.key)) level(+e.key - 1);
@@ -425,14 +495,14 @@ request
       original: s.title,
       selectable: data.allowPreview,
     }));
-    translate();
     try {
       for (const entry of await chartStore())
         charts.set(entry.key, entry.chart);
-      if (charts.size > 1) render();
     } catch {
       $("#notice").textContent = "Local chart storage unavailable";
     }
+    translate();
+    router.start();
   })
   .catch((error) => {
     console.error(error);
