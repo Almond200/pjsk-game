@@ -224,3 +224,21 @@
     padding: 8px;
   }
 }
+
+#options .speed-presets {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+}
+#options .speed-presets button {
+  flex: 1;
+  padding: 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+#travel-info {
+  grid-column: 1 / -1;
+  color: #bec7da;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

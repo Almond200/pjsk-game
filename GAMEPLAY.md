@@ -6,6 +6,10 @@ and title sorting. Search accepts either title or the Japanese reading.
 
 In Settings → Display, adjust Screen size from 50% to 100% in 5% steps. The preview updates as you drag. The border surrounds gameplay only. Menus and results stay full size.
 
+In Settings → Play, use a preset or adjust Note speed by 0.10 per button tap. The slider allows 0.01 steps. Lane travel shows the time from the top of the lane to the judgment line before any lane cover is applied.
+
+By default, resizing keeps lane travel time fixed. A smaller lane makes notes move fewer pixels per second. Turn on Settings → Display → Keep scroll speed when resizing to keep the same motion on your display. At 75% size, this gives you 75% of the usual approach time. Beat timing and judgment windows stay the same.
+
 ## Input and judgment
 
 The [community guide, illustrated notes and player comments](https://pjsekai.com/?c838d13f6d)

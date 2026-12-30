@@ -11,7 +11,7 @@ const mint = "#6fe0be",
   ice = "#e2eaff",
   amber = "#ffcf77";
 export function draw(ctx, run, time, settings, preview = false) {
-  const travel = travelTime(settings.speed);
+  const travel = travelTime(settings);
   const full = settings.effects === "Standard" && !settings.lightweight;
   const glow = settings.effects !== "Off";
   const w = ctx.canvas.clientWidth,

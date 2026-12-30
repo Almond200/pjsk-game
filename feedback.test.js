@@ -90,7 +90,9 @@ test("mirror maps slide endpoints and flicks without modifying source data", () 
   assert.deepEqual(prepareChart(reversed, { mirror: true }), chart);
 });
 test("speed affects travel time only, invalid saved options use defaults", () => {
-  assert.ok(travelTime(12) < travelTime(8) && travelTime(8) < travelTime(1));
+  const ms = (speed) => travelTime(options({ speed }));
+  assert.equal(ms(8), 1550);
+  assert.ok(ms(12) < ms(8) && ms(8) < ms(1));
   assert.deepEqual(
     options({ master: -9, skin: "other", speed: "10", ap: 1 }),
     options(),
@@ -126,6 +128,18 @@ test("screen size keeps all twelve lane centers aligned inside the border", () =
     for (let lane = 0; lane < 12; lane++) {
       const x = rect.left + width * (0.04 + (0.92 * (lane + 0.5)) / 12);
       assert.equal(laneIndex(touchLane(x, rect)), lane);
+    }
+  }
+});
+
+test("resizing preserves travel time by default and can preserve pixel speed", () => {
+  for (const speed of [1, 8, 10.37, 12]) {
+    const full = travelTime(options({ speed }));
+    for (const screenSize of [50, 75, 100]) {
+      const prefs = options({ speed, screenSize });
+      assert.equal(travelTime(prefs), full);
+      prefs.keepMotion = true;
+      assert.ok(Math.abs(travelTime(prefs) / full - screenSize / 100) < 1e-10);
     }
   }
 });

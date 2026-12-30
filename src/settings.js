@@ -1,4 +1,10 @@
-import { options, groups, prepareChart, touchLane } from "./game/options.js";
+import {
+  options,
+  groups,
+  prepareChart,
+  touchLane,
+  travelTime,
+} from "./game/options.js";
 import { sound } from "./game/sound.js";
 import { Run } from "./game/engine.js";
 import { draw } from "./game/stage.js";
@@ -113,7 +119,30 @@ export function setupOptions(prefs) {
       return `<label for="${id}">${label}</label><select id="${id}" data-key="${key}">${min.map((x) => `<option ${v === x ? "selected" : ""}>${x}</option>`).join("")}</select>`;
     if (typeof v === "boolean")
       return `<label for="${id}">${label}</label><input id="${id}" type="checkbox" role="switch" data-key="${key}" ${v ? "checked" : ""}>`;
-    return `<label for="${id}">${label}</label><output for="${id}">${format(key)}</output><div class="adjust"><button data-delta="-1" aria-label="Decrease ${label}">−</button><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${v}"><button data-delta="1" aria-label="Increase ${label}">+</button></div>`;
+    const steps = key === "speed" ? 10 : 1;
+    const extra =
+      key === "speed"
+        ? `<div class="speed-presets">${[6, 8, 10, 11, 12].map((v) => `<button data-speed="${v}" aria-label="Set note speed to ${v}">${v}</button>`).join("")}</div>`
+        : "";
+    const info =
+      key === "speed" || key === "screenSize"
+        ? '<div id="travel-info"></div>'
+        : "";
+    return `<label for="${id}">${label}</label><output for="${id}">${format(key)}</output><div class="adjust"><button data-delta="-${steps}" aria-label="Decrease ${label}">−</button><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${v}"><button data-delta="${steps}" aria-label="Increase ${label}">+</button></div>${extra}${info}`;
+  }
+  function updateSpeedInfo() {
+    const info = get("#travel-info");
+    if (!info) return;
+    info.textContent =
+      "Lane travel · " +
+      Math.round(travelTime(settings)) +
+      " ms · " +
+      (tab === "Play" ? "±0.10 per tap" : "Speed " + settings.speed.toFixed(2));
+    for (const b of fields.querySelectorAll("[data-speed]"))
+      b.setAttribute(
+        "aria-pressed",
+        Number(b.dataset.speed) === settings.speed,
+      );
   }
   function format(key) {
     const [, , , , step, unit = ""] = groups[tab][key];
@@ -131,6 +160,7 @@ export function setupOptions(prefs) {
     fields.innerHTML = keys
       .map((key) => '<div class="optRow">' + display(key) + "</div>")
       .join("");
+    updateSpeedInfo();
     fields.scrollTop = 0;
   }
   fields.oninput = (e) => {
@@ -146,6 +176,7 @@ export function setupOptions(prefs) {
     if (input.type === "range")
       input.closest(".optRow").querySelector("output").textContent =
         format(key);
+    if (["speed", "screenSize", "keepMotion"].includes(key)) updateSpeedInfo();
     if (key === "mirror") resetPreview();
     if (key === "screenSize")
       canvas.style.transform = `scale(${settings.screenSize / 100})`;
@@ -163,9 +194,10 @@ export function setupOptions(prefs) {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.tab) showTab(b.dataset.tab);
-    if (b.dataset.delta) {
-      const range = b.parentElement.querySelector("input");
-      range.stepUp(Number(b.dataset.delta));
+    if (b.dataset.delta || b.dataset.speed) {
+      const range = b.closest(".optRow").querySelector("input");
+      if (b.dataset.speed) range.value = b.dataset.speed;
+      else range.stepUp(Number(b.dataset.delta));
       range.dispatchEvent(new Event("input", { bubbles: true }));
       range.dispatchEvent(new Event("change", { bubbles: true }));
     }
