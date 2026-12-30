@@ -31,17 +31,33 @@ for song in json.loads((root / "songs.json").read_text()):
         raise ValueError(f"Ambiguous title {title}")
     titles[key] = song["id"]
 
+# Measured SUS time zero (ms) in the supplied unpadded -full- vocal cuts.
+# Restore the normal lead-in so all difficulties share the existing timeline.
+vocal_starts = {51: 36, 71: 46, 76: 31, 84: 48, 201: 39,
+                317: 19, 485: 32, 597: 38, 622: 33, 692: 39}
+
 for path in sorted(args.folder.rglob("*.mp3")):
-    track = titles.get(normalize(path.stem))
+    title, vocal, _ = path.stem.partition("-full-")
+    track = titles.get(normalize(title))
+    if vocal and track not in vocal_starts:
+        print("Needs timing check", path.name)
+        continue
     if track is None:
         print("No match", path.name)
         continue
     target = audio / f"{track}.mp3"
     if target.exists():
         continue
+    filters = []
+    if vocal:
+        if track == 76:
+            # SEKAI's attacks drift about 20 ms late per 100 s at 44.1 kHz.
+            filters.extend(["aresample=44100", "asetrate=44109"])
+        filters.extend(["aresample=24000", f"adelay={leads[track] - vocal_starts[track]}:all=1"])
     with tempfile.TemporaryDirectory(dir=audio) as tmp:
         out = Path(tmp) / target.name
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path,
+                        *(["-af", ",".join(filters)] if filters else []),
                         "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", "24000",
                         "-b:a", "64k", "-compression_level", "6", out], check=True)
         out.replace(target)
