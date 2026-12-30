@@ -2,16 +2,16 @@ import { difficulties } from "./catalog.js";
 
 export function pathFor(page, song, difficulty) {
   if (!song) return "/songs";
-  return `/${page}/${song.id === -1 ? "test" : song.id}/${difficulties[difficulty].toLowerCase()}`;
+  return `/${page}/${song.id}/${difficulties[difficulty].toLowerCase()}`;
 }
 
 export function resolvePage(path, catalog) {
-  const match = /^\/(songs|team|play|results)\/(test|[1-9]\d*)\/([a-z]+)$/.exec(
+  const match = /^\/(songs|team|play|results)\/([1-9]\d*)\/([a-z]+)$/.exec(
     path,
   );
   if (!match) return { page: "songs" };
   const [, page, id, name] = match;
-  const song = catalog.find((s) => s.id === (id === "test" ? -1 : Number(id)));
+  const song = catalog.find((s) => s.id === Number(id));
   const difficulty = difficulties.findIndex((d) => d.toLowerCase() === name);
   if (!song?.levels[difficulty]) return { page: "songs" };
   return { page: song.selectable ? page : "songs", song, difficulty };

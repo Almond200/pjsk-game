@@ -1,7 +1,6 @@
-# Test on Expert
+# Gameplay
 
-Choose Test at the start of the library, then Select, choose effects and tap Start show. Use two fingers
-for pairs. There is one original 25-second exercise with a 120 BPM pulse.
+Choose a song and difficulty, tap Select, choose effects and tap Start show. Use two fingers for pairs.
 Choose All to browse the catalog. Start show loads the selected SUS chart over the network. Playback uses a synthesized pulse with a count-in and a stronger beat at measure starts. Tempo changes follow the chart. In Settings → Audio, choose Pulse or Click under Beat sound, or set Beat volume to zero. The blue language icon changes titles
 and title sorting. Search accepts either title or the Japanese reading.
 
@@ -49,14 +48,13 @@ and traces 0.1, gold traces 0.2. Multiply by weight, judgment (100%, 70%,
 Only Perfect and Great continue a combo.
 
 Life starts at 1,000 and caps at 2,000. The bar stays full at or above 1,000 while the counter shows all extra life. Bad costs 50. Miss costs 80 or
-40 for hold checkpoints and ordinary traces. The exercise explicitly awards
-200 life for Perfect or Great on its gold tap in addition to any team heal.
+40 for hold checkpoints and ordinary traces.
 At zero, practice continues without healing. Life and score reset on retry.
 
 ## Structure
 
 - src/game/engine.js handles timestamped inputs and scoring without a DOM.
-- src/game/practice.js supplies Test. src/sus.js converts regional charts. Times are milliseconds and positions
+- src/sus.js converts regional charts. Times are milliseconds and positions
   are lane centers. A hold interpolates from x to to over t through end.
 - src/game/stage.js draws projected lanes, notes and feedback.
 - src/game/play.js owns the input listeners, Web Audio clicks and lifecycle.
@@ -67,7 +65,7 @@ At zero, practice continues without healing. Life and score reset on retry.
 Pick one effect per slot. Choices and best scores are saved on this device.
 Choose No effect in all five slots for raw judgments. Following the
 [solo rules](https://pjsekai.com/?c838d13f6d), each slot activates once in
-random order and the leader repeats. SUS charts use the six distinct channel 10 skill markers in tempo-adjusted order. Test and local JSON charts space activations evenly. Each lasts up to five seconds, shortened to avoid overlap.
+random order and the leader repeats. SUS charts use the six distinct channel 10 skill markers in tempo-adjusted order. Local JSON charts space activations evenly. Each lasts up to five seconds, shortened to avoid overlap.
 The HUD identifies the active slot, effect and score bonus.
 
 The [skills reference](https://www.sekaipedia.org/wiki/Skills) informs these

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Run, judge } from "./src/game/engine.js";
-import { testChart } from "./src/game/practice.js";
+import { testChart } from "./fixtures/engine-chart.js";
 const run = (...notes) => new Run({ notes, bpm: 120, level: 5, power: 1000 });
 const tap = { t: 500, kind: "tap", x: 3 };
 const flick = { ...tap, kind: "flick", dir: 1 };
@@ -83,7 +83,7 @@ test("trace accepts stationary contact; critical flick has triple weight", () =>
   touch(r, "move", 1000, 4);
   assert.equal(r.score, 3999);
 });
-test("Test can be completed with all perfects, including double holds", () => {
+test("Fixture chart can be completed with all perfects, including double holds", () => {
   const r = new Run(testChart);
   for (const n of r.notes) {
     const id =

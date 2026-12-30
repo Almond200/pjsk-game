@@ -3,7 +3,7 @@
 Use Node 22.12+ and run `npm ci`, then `npm run dev` (port 5173).
 For production run `npm run build` then `npm start`. Set PORT to change the port.
 Set BROWSE_ONLY=1 before starting either server to disable lineup preview
-while keeping all titles browsable. [Test on Expert](GAMEPLAY.md) is bundled.
+while keeping all titles browsable. See the [gameplay guide](GAMEPLAY.md).
 
 GET /api/songs returns the snapshot and the preview flag. Song IDs are JP
 master IDs. The levels array follows Easy, Normal, Hard, Expert, Master,
@@ -69,4 +69,4 @@ Append one of these fragments to the GitHub Pages root or the deployed Apps Scri
 | `#/play/131/expert` | Start confirmation for a fresh run |
 | `#/results/131/expert` | Latest result for this chart in the current tab, or team setup if unavailable |
 
-Use `test` in place of a number for the bundled Expert exercise. Back leaves a show and stops its audio. Reloading gameplay starts from the beginning after confirmation. Result data is kept in memory and session storage when available. Sharing a results URL does not transmit the score.
+Back leaves a show and stops its audio. Reloading gameplay starts from the beginning after confirmation. Result data is kept in memory and session storage when available. Sharing a results URL does not transmit the score.

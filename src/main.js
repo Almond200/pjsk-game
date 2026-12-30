@@ -5,7 +5,6 @@ import { setupOptions } from "./settings.js";
 import { defaultTeam, skills } from "./game/team.js";
 import { chartKey, chartStore } from "./charts.js";
 import { play } from "./game/play.js";
-import { testChart } from "./game/practice.js";
 const prefs = (() => {
   try {
     return window.localStorage;
@@ -15,15 +14,6 @@ const prefs = (() => {
 })();
 const settings = setupOptions(prefs);
 let language = prefs.titleLanguage === "en" ? "en" : "ja";
-const practice = {
-  id: -1,
-  title: "Test",
-  english: "Test",
-  artist: "Touch practice",
-  tags: ["other"],
-  reading: "test",
-  levels: [null, null, null, String(testChart.level), null, null],
-};
 import "@fontsource-variable/nunito";
 import "./style.css";
 import {
@@ -127,14 +117,13 @@ function jacket(s) {
   );
   return `<div lang="${language}" class="cover" style="background:#${palette[(Math.abs(s.id) - 1) % palette.length]}"><strong style="font-size:${size}cqi">${escapeText(s.title)}</strong></div>`;
 }
-const charts = new Map([[chartKey(practice.id, 3), testChart]]);
+const charts = new Map();
 const currentChart = () => song && playable(song, state.difficulty);
 function playable(s, i) {
   return charts.has(chartKey(s.id, i)) || !!chartPath(s, i);
 }
 function syncDifficulty() {
   if (!song) return;
-  if (song.id === practice.id) state.difficulty = 3;
   if (song.region && !currentChart())
     state.difficulty = song.levels.findIndex((_, i) => playable(song, i));
 }
@@ -181,7 +170,7 @@ function details() {
     phone.innerHTML = `<div class="hero">${jacket(song)}</div>
  <div class="meta"><div><h2>${escapeText(song.title)}</h2>${escapeText(song.artist)}</div>
  <button id="save" aria-pressed="${saved}" aria-label="Favorite">${icon("heart")}</button></div>
- <div class="stats">${icon("music")} ${song.id === practice.id ? "Practice" : song.region === "cn" ? "CN" : language === "en" ? (song.unofficial ? "EN · unofficial" : "EN") : "JP"} &nbsp; / &nbsp; ${Object.keys(
+ <div class="stats">${icon("music")} ${song.region === "cn" ? "CN" : language === "en" ? (song.unofficial ? "EN · unofficial" : "EN") : "JP"} &nbsp; / &nbsp; ${Object.keys(
    tags,
  )
    .filter((t) => song.tags.includes(tags[t]))
@@ -450,7 +439,7 @@ const request = window.embeddedSongs
     : fetch("/api/songs").then((r) => r.json());
 request
   .then(async (data) => {
-    catalog = [practice, ...library(data.songs)].map((s) => ({
+    catalog = library(data.songs).map((s) => ({
       ...s,
       original: s.title,
       selectable: data.allowPreview,

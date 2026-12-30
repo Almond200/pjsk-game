@@ -10,6 +10,7 @@ test("routes preserve the chart and reject missing levels and locked pages", () 
   }
   for (const url of [
     "/play/131/append",
+    "/play/test/expert",
     "/team/999/expert",
     "/bad/131/expert",
     "",
@@ -20,7 +21,6 @@ test("routes preserve the chart and reject missing levels and locked pages", () 
     resolvePage("/play/131/expert", [{ ...song, selectable: false }]).page,
     "songs",
   );
-  assert.equal(pathFor("team", { id: -1 }, 3), "/team/test/expert");
 });
 test("Apps Script uses host history for initial links, changes, and Back", () => {
   const calls = [],
