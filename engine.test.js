@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Run, judge } from "./src/game/engine.js";
+import { timingLabel } from "./src/game/judgment.js";
 import { testChart } from "./fixtures/engine-chart.js";
 const run = (...notes) => new Run({ notes, bpm: 120, level: 5, power: 1000 });
 const tap = { t: 500, kind: "tap", x: 3 };
@@ -200,4 +201,43 @@ test("a stationary lift cannot reuse a previous motion", () => {
   touch(r, "up", 410, 3, 1, 60);
   r.advance(650);
   assert.equal(r.counts[4], 1);
+});
+
+test("Great, Good and Bad get signed timing feedback, Perfect and Miss do not", () => {
+  for (const sign of [-1, 1]) {
+    for (const [i, ms] of [20, 60, 95, 115, 150].entries()) {
+      const r = run(tap);
+      const t = 500 + ms * sign;
+      touch(r, "down", t);
+      r.advance(700);
+      assert.equal(r.counts[i], 1);
+      const timed = i > 0 && i < 4;
+      const label = sign < 0 ? "EARLY -" : "LATE +";
+      assert.equal(timingLabel(r.timing, 700), timed ? label + ms + " ms" : "");
+      assert.equal(r.early, Number(timed && sign < 0));
+      assert.equal(r.late, Number(timed && sign > 0));
+    }
+  }
+});
+
+test("a simultaneous hold checkpoint cannot erase an early tap", () => {
+  const r = run({ ...tap, t: 560 }, { kind: "tick", t: 500, x: 3 });
+  touch(r, "down", 500);
+  assert.deepEqual(r.counts, [1, 1, 0, 0, 0]);
+  assert.equal(timingLabel(r.timing, 800), "EARLY -60 ms");
+  assert.equal(timingLabel(r.timing, 980), "");
+});
+
+test("flick penalties are separate and a Perfect lock suppresses corrected penalties", () => {
+  for (const lock of [false, true]) {
+    const r = new Run(
+      { notes: [flick, { ...tap, t: 30000 }], level: 5, bpm: 120 },
+      lock ? Array(5).fill("lock") : null,
+    );
+    touch(r, "down", 300);
+    touch(r, "move", 500, 2);
+    assert.equal(r.early + r.late, 0);
+    assert.equal(r.wrongFlicks, lock ? 0 : 1);
+    assert.equal(timingLabel(r.timing, 500), lock ? "" : "FLICK");
+  }
 });

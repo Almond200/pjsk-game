@@ -12,6 +12,7 @@ export const groups = {
   },
   Display: {
     screenSize: ["Screen size", 100, 50, 100, 5, "%"],
+    details: ["Early / Late / Flick", true],
     skin: ["Note style", "Glass", ["Glass", "Solid"]],
     effects: ["Hit effects", "Standard", ["Standard", "Subtle", "Off"]],
     brightness: ["Background brightness", 80, 50, 100, 10, "%"],
@@ -22,7 +23,6 @@ export const groups = {
     refresh: ["Frame rate", "Device", ["Device", "60 FPS"]],
     lightweight: ["Lightweight graphics", false],
     skills: ["Skill display", true],
-    details: ["Early / Late / Flick", true],
     ap: ["All Perfect highlight", true],
   },
   Audio: {

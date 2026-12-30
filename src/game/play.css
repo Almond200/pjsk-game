@@ -98,6 +98,7 @@
   gap: 0.4em;
 }
 #play .actions {
+  flex-wrap: wrap;
   margin-top: 1em;
 }
 #play #restart {
@@ -274,7 +275,17 @@
 }
 #play .summary .result:first-child {
   border: 0;
-  color: #9ae6db;
+}
+#play .summary .result:first-child span {
+  background: var(--perfect);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+#play .balance {
+  height: 5px;
+  margin: 0.5em 0.4em 0;
+  border-radius: 5px;
 }
 #play .summary .result {
   padding: 0.58em 0.4em;
@@ -292,7 +303,7 @@
   margin: 0;
 }
 #play .summary button {
-  min-width: 9em;
+  min-width: min(9em, 38vw);
 }
 @keyframes showIn {
   from {

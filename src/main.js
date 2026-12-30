@@ -22,6 +22,7 @@ import {
   Maximize,
   Languages,
   Search,
+  X,
   ArrowDownUp,
   LayoutGrid,
   List,
@@ -43,6 +44,7 @@ const icons = {
   Maximize,
   Languages,
   Search,
+  X,
   ArrowDownUp,
   LayoutGrid,
   List,
@@ -206,6 +208,11 @@ $("nav").onclick = (e) => {
     state.category = button.textContent;
     render(true);
   }
+};
+$("#clear-search").onclick = () => {
+  input.value = "";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
 };
 input.oninput = () => {
   state.query = input.value;

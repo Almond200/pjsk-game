@@ -1,3 +1,4 @@
+import { timingFor } from "./judgment.js";
 import { recordLane } from "./options.js";
 import { schedule, skillHit, updateSkill } from "./team.js";
 // Chart times in milliseconds. x is a center in 12-lane space.
@@ -108,8 +109,12 @@ export class Run {
     if (n.done) return;
     const hit = skillHit(this, t, g);
     g = hit.grade;
-    if (!wrong && g > 0 && g < 4) {
-      if (t < n.t) this.early++;
+    const error = t - n.t;
+    const kind = timingFor(g, error, wrong);
+    if (kind) {
+      this.timing = { t, kind, error };
+      if (kind === "Flick") this.wrongFlicks++;
+      else if (kind === "Early") this.early++;
       else this.late++;
     }
     n.done = true;
@@ -122,7 +127,6 @@ export class Run {
     this.combo = g < 2 ? this.combo + 1 : 0;
     this.best = Math.max(this.best, this.combo);
     if (this.combo) this.lastComboTime = t;
-    if (wrong && g !== 0) this.wrongFlicks++;
     if (g < 3) this.onHit?.(n.kind);
     else if (g === 3 && (n.kind === "head" || n.kind === "tap"))
       this.onHit?.("empty");
@@ -141,13 +145,6 @@ export class Run {
       dir: n.dir,
       t,
       g,
-      detail: wrong
-        ? "Direction"
-        : g > 0 && g < 4
-          ? t < n.t
-            ? "Early"
-            : "Late"
-          : "",
     });
   }
   // Record passes between samples, including a fast swipe that enters and

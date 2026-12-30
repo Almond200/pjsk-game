@@ -61,7 +61,7 @@ button:disabled {
 }
 button:enabled:hover {
   filter: brightness(1.2);
-  box-shadow: 0 0 0 0.15rem #fff9;
+  box-shadow: inset 0 0 0 max(1px, 0.15rem) #fff9;
 }
 button:active {
   scale: 0.97;
@@ -116,15 +116,41 @@ footer,
   border-radius: 3rem;
   padding: 0 1.6rem;
 }
-.tools label:first-child {
+.tools .search {
   flex: 1;
-  background: var(--glass);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-right: 0.25rem;
+  gap: 0.6rem;
   color: white;
-  justify-content: start;
 }
-input {
-  width: 90%;
+.search:focus-within {
+  border-color: var(--mint);
+}
+#query {
+  flex: 1;
+  min-width: 0;
   outline: none;
+}
+#query::-webkit-search-cancel-button {
+  appearance: none;
+  -webkit-appearance: none;
+}
+#query:placeholder-shown + #clear-search {
+  display: none;
+}
+#clear-search {
+  color: white;
+  height: 100%;
+  aspect-ratio: 1;
+  min-width: 30px;
+  border-radius: 50%;
+}
+#clear-search svg {
+  width: clamp(14px, 1.5rem, 24px);
+  height: auto;
+  stroke-width: 3;
 }
 .sort {
   position: relative;
@@ -395,8 +421,13 @@ dialog button {
   padding: 0 2rem;
   align-self: start;
 }
-article {
-  justify-content: center;
+button:focus-visible {
+  outline: 2px solid #c5f7ff;
+  outline-offset: -3px;
+}
+#back {
+  flex-shrink: 0;
+  min-height: 36px;
 }
 dialog {
   color: white;
@@ -551,6 +582,7 @@ article p {
   font-weight: 600;
 }
 article {
+  padding: max(4px, 0.35rem);
   overflow: auto;
   justify-content: safe center;
 }

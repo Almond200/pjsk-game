@@ -1,10 +1,15 @@
+import {
+  gradeColors as colors,
+  perfectStops,
+  timingColors,
+  timingLabel,
+} from "./judgment.js";
 import { laneIndex, travelTime } from "./options.js";
 import { grades, position, widthAt } from "./engine.js";
 const mint = "#6fe0be",
   pink = "#ff90b4",
   ice = "#e2eaff",
   amber = "#ffcf77";
-const colors = [mint, ice, amber, pink, "#aaa9bf"];
 export function draw(ctx, run, time, settings, preview = false) {
   const travel = travelTime(settings.speed);
   const full = settings.effects === "Standard" && !settings.lightweight;
@@ -365,14 +370,45 @@ export function draw(ctx, run, time, settings, preview = false) {
   ctx.globalAlpha = 1;
   const e = run.effects.at(-1);
   if (e && (!preview || e.g !== 4)) {
-    label(grades[e.g].toUpperCase(), w / 2, h * 0.69, size * 1.2, colors[e.g]);
-    if (settings.details)
-      label(
-        e.detail === "Direction" ? "Flick" : e.detail,
-        w / 2,
-        h * 0.745,
-        size * 0.62,
+    const text = grades[e.g].toUpperCase();
+    const px = size * 1.2;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "900 " + px + 'px "Nunito Variable", sans-serif';
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(2, px * 0.14);
+    ctx.strokeStyle = "#161633e0";
+    ctx.strokeText(text, w / 2, h * 0.69);
+    let fill = colors[e.g];
+    if (e.g === 0) {
+      const half = ctx.measureText(text).width / 2;
+      fill = ctx.createLinearGradient(w / 2 - half, 0, w / 2 + half, 0);
+      perfectStops.forEach((color, i) =>
+        fill.addColorStop(i / (perfectStops.length - 1), color),
       );
+    }
+    ctx.fillStyle = fill;
+    ctx.fillText(text, w / 2, h * 0.69);
+    ctx.restore();
+  }
+  const timing = settings.details && timingLabel(run.timing, time);
+  if (timing) {
+    const px = Math.min(w * 0.064, Math.max(13, size * 0.78));
+    const x = w / 2,
+      y = h * 0.745;
+    ctx.save();
+    ctx.font = "900 " + px + 'px "Nunito Variable", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const width = ctx.measureText(timing).width + px * 1.35;
+    ctx.globalAlpha = Math.min(1, (480 - (time - run.timing.t)) / 90);
+    ctx.fillStyle = "#0e1229ef";
+    ctx.beginPath();
+    ctx.roundRect(x - width / 2, y - px * 0.71, width, px * 1.42, px * 0.7);
+    ctx.fill();
+    ctx.fillStyle = timingColors[run.timing.kind];
+    ctx.fillText(timing, x, y);
+    ctx.restore();
   }
   if (!preview && time < 2000)
     label(String(Math.ceil((2000 - time) / 500)), w / 2, h * 0.48, size * 2);

@@ -1,3 +1,4 @@
+import { gradeColors, perfectStops, timingColors } from "./judgment.js";
 import { prepareChart, touchLane } from "./options.js";
 import { sound } from "./sound.js";
 import { Run, grades } from "./engine.js";
@@ -165,14 +166,19 @@ export function play(original, show) {
               ? "C"
               : "D";
     sheet.hidden = false;
+    const timed = result.early + result.late;
+    const split = timed ? (100 * result.early) / timed : 0;
     sheet.className = "sheet summary";
     sheet.innerHTML = `<div>
      <div class="songResult">${show.jacket}<div><small>${show.difficulty} · LV. ${show.level}</small><h2 class="track"></h2><div class="artist"></div></div></div>
      <div class="total"><small>${status}</small><h2>${result.score.toLocaleString()}</h2>
      <div>${result.score > previous ? "New best" : "Best · " + previous.toLocaleString()}</div>
      <div class="rank">${rank}</div></div>
-     <div class="details">${grades.map((g, i) => '<div class="result">' + g + "<b>" + result.counts[i] + "</b></div>").join("")}
-     <div class="timing">Early ${result.early} &nbsp; · &nbsp; Late ${result.late} &nbsp; · &nbsp; Flick ${result.wrongFlicks}</div></div>
+     <div class="details" style="--perfect:linear-gradient(105deg,${perfectStops.join(",")})">
+       ${grades.map((g, i) => `<div class="result" style="color:${gradeColors[i]}"><span>${g}</span><b>${result.counts[i]}</b></div>`).join("")}
+       <div class="timing"><span style="color:${timingColors.Early}">Early ${result.early}</span> · <span style="color:${timingColors.Late}">Late ${result.late}</span> · <span style="color:${timingColors.Flick}">Flick ${result.wrongFlicks}</span></div>
+       <div class="balance" aria-hidden="true" style="background:${timed ? `linear-gradient(to right,${timingColors.Early} ${split}%,${timingColors.Late} ${split}%)` : "#41465e"}"></div>
+     </div>
      <div class="numbers"><div>Accuracy<b>${(100 * accuracy).toFixed(2)}%</b></div><div>Max combo<b>${result.best} / ${result.total}</b></div><div>Life<b>${result.life}</b></div></div>
      <div class="actions"><button>Team</button><button id="restart">Play again</button></div></div>`;
     identify();
