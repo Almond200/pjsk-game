@@ -191,7 +191,16 @@ export function setupOptions(prefs) {
     if (tab !== "Audio") return;
     const family = key.replace("Sound", "");
     const kind = { hold: "head", hits: "tap", master: "tap" }[family] || family;
-    if (key !== "haptic") sound.play(kind, settings);
+    if (
+      ![
+        "haptic",
+        "previews",
+        "background",
+        "previewVolume",
+        "recordings",
+      ].includes(key)
+    )
+      sound.play(kind, settings);
   };
   panel.onclick = (e) => {
     const b = e.target.closest("button");
@@ -211,6 +220,7 @@ export function setupOptions(prefs) {
     }
     if (b.id === "reset") {
       Object.assign(settings, options());
+      panel.dispatchEvent(new Event("input"));
       save();
       showTab(tab);
       resetPreview();

@@ -164,7 +164,34 @@ function render(reset = false) {
   $("article").hidden = !review;
   details();
 }
+let interacted = false,
+  audition = false,
+  inShow = false,
+  resultsOpen = false;
+function menuAudio() {
+  if (!interacted || inShow || document.hidden) return sound.menu.stop(0);
+  const id = song && releaseId(song, state.difficulty);
+  sound.menu.update(
+    !resultsOpen && (audition || review) && Object.hasOwn(music, id)
+      ? id
+      : null,
+    settings,
+  );
+}
+function activateAudio() {
+  if (interacted) return;
+  interacted = true;
+  sound.unlock();
+  menuAudio();
+}
+document.addEventListener("click", activateAudio, true);
+document.addEventListener("keydown", activateAudio, true);
+document.addEventListener("visibilitychange", menuAudio);
+window.addEventListener("pagehide", () => sound.menu.stop(0));
+window.addEventListener("pageshow", menuAudio);
+$("#options").addEventListener("input", menuAudio);
 function details() {
+  menuAudio();
   if (routing && !review)
     router.write(pathFor("songs", song, state.difficulty), true);
   if (!song) phone.innerHTML = "<p>No song selected</p>";
@@ -189,6 +216,7 @@ function details() {
 function focusSong(next) {
   if (!next) return;
   song = next;
+  if (interacted) audition = true;
   const previous = state.difficulty;
   syncDifficulty();
   if (previous !== state.difficulty) {
@@ -268,6 +296,8 @@ function lastResult(key) {
 }
 function openPage(url) {
   generation++;
+  resultsOpen = false;
+  inShow = false;
   dispose?.();
   dispose = null;
   document.querySelector("dialog[open]")?.close();
@@ -302,6 +332,11 @@ async function launch(direct = false, saved = null, replay = false) {
   const b = $("#launch");
   if (!b || b.disabled || $("#play")) return;
   const token = ++generation;
+  resultsOpen = !!saved;
+  if (!saved) {
+    audition = true;
+    menuAudio();
+  }
   if (!direct) sound.unlock();
   b.disabled = true;
   b.textContent = "Loading…";
@@ -327,6 +362,14 @@ async function launch(direct = false, saved = null, replay = false) {
   details();
   if (!direct) router.write(path("play"), replay);
   dispose = play(chart, {
+    onLoading() {
+      inShow = false;
+      menuAudio();
+    },
+    onPlaying() {
+      inShow = true;
+      sound.menu.stop(0);
+    },
     track,
     title: song.title,
     artist: song.artist,
@@ -346,6 +389,9 @@ async function launch(direct = false, saved = null, replay = false) {
       launch(false, null, true);
     },
     complete(result) {
+      inShow = false;
+      resultsOpen = true;
+      menuAudio();
       results.set(key, result);
       try {
         sessionStorage.setItem("result:" + key, JSON.stringify(result));

@@ -10,6 +10,8 @@ In Settings → Play, use a preset or adjust Note speed by 0.10 per button tap. 
 
 Enable Fix aspect ratio in Display to center a 16:9 playfield with borders. With it off, gameplay fills the screen. Screen size scales either layout. Neither setting changes approach time. Resume counts down for three seconds while the chart stays paused.
 
+After your first interaction, the menu plays an original loop. Tap a song to audition a 15-second section. This continues through team selection and loading, then stops for gameplay. Songs without a recording use menu music while browsing. Adjust Menu music, Loop song previews and Preview volume in Settings → Audio. Menu sounds controls button clicks separately.
+
 ## Input and judgment
 
 The [community guide, illustrated notes and player comments](https://pjsekai.com/?c838d13f6d)

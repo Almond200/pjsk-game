@@ -49,13 +49,17 @@
   align-items: center;
   gap: 3cqw;
   font-variant-numeric: tabular-nums;
-  color: #b4c7e6;
+  color: #e1edff;
+  text-transform: uppercase;
+  font-size: clamp(11px, 1.45cqw, 17px);
+  font-weight: 900;
+  text-shadow: 0 2px 4px #06091c;
   pointer-events: none;
 }
 #play .hud b {
   display: block;
   color: white;
-  font-size: 1.38em;
+  font-size: 1.42em;
 }
 #play .hud div:first-child {
   margin-right: auto;
@@ -68,10 +72,30 @@
   border-radius: 14px;
   pointer-events: auto;
 }
+#play .hud button {
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #273351;
+  background: #eef5ff;
+}
+#play .hud #life {
+  display: inline;
+  margin-left: 0.5em;
+  font-size: 1.1em;
+}
+#play meter::-webkit-meter-bar {
+  background: #32394e;
+  border: 1px solid #deeaff;
+  height: 100%;
+}
+#play meter::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, #3be6c7, #a6f493);
+}
 #play meter {
   display: block;
-  width: 20cqw;
-  height: 10px;
+  width: min(20cqw, 280px);
+  height: 9px;
 }
 #play progress {
   position: absolute;

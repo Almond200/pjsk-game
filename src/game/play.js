@@ -86,6 +86,7 @@ export function play(original, show) {
   }
   function intro() {
     stop();
+    show.onLoading();
     outro.hidden = true;
     run = new Run(chart, show.team);
     updateLife();
@@ -110,6 +111,7 @@ export function play(original, show) {
   function pause() {
     if (!active && !sheet.matches(".intro, .countdown")) return;
     stop();
+    show.onPlaying();
     sheet.className = "sheet";
     sheet.hidden = false;
     sheet.innerHTML =
@@ -260,6 +262,7 @@ export function play(original, show) {
     else frame = requestAnimationFrame(step);
   }
   function begin() {
+    show.onPlaying();
     active = true;
     sheet.className = "sheet";
     sheet.hidden = true;

@@ -1,3 +1,4 @@
+import { menuPlayer } from "./menu.js";
 import { recording, startMusic } from "./music.js";
 // Short original transient effects. Pre-render buffers once for instant replay.
 const shapes = {
@@ -93,25 +94,37 @@ export function createSound() {
     source.start(ctx.currentTime + delay / 1000);
     return source;
   }
+  let cached;
   async function loadMusic(id, chart) {
     const track = recording(id, chart);
     if (!track) return null;
     unlock();
     if (!ctx) return null;
+    if (cached?.id !== id) {
+      cached?.controller.abort();
+      const controller = new AbortController();
+      const pending = fetchBuffer(track.path, controller);
+      cached = { id, controller, pending };
+    }
+    const entry = cached;
+    const buffer = await entry.pending;
+    if (!buffer && entry === cached) cached = null;
+    return buffer ? { ...track, buffer } : null;
+  }
+  async function fetchBuffer(path, controller) {
     const base = window.embeddedSongs
       ? "https://raw.githubusercontent.com/Almond200/pjsk-game/main/"
       : "./";
-    const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(base + track.path, {
+      const response = await fetch(base + path, {
         signal: controller.signal,
       });
       if (!response.ok) throw Error("Music unavailable");
-      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
-      return { ...track, buffer };
+      return await ctx.decodeAudioData(await response.arrayBuffer());
     } catch (error) {
-      console.warn("Using practice beat", error);
+      if (!controller.signal.aborted)
+        console.warn("Using practice beat", error);
       return null;
     } finally {
       clearTimeout(timeout);
@@ -120,6 +133,7 @@ export function createSound() {
   function music(track, elapsed, settings) {
     return startMusic(ctx, track, elapsed, settings);
   }
-  return { unlock, prepare, play, loadMusic, music };
+  const menu = menuPlayer(() => ctx, loadMusic);
+  return { unlock, prepare, play, loadMusic, music, menu };
 }
 export const sound = createSound();

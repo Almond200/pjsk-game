@@ -115,6 +115,17 @@ export function draw(ctx, run, time, settings, preview = false) {
   } else
     for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
       strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
+  // Keep the twelve contact pads centered on the input line at every speed.
+  const pad = travel * 0.021;
+  strip(0, 12, pad, -pad, "#131930de");
+  strip(0, 12, pad, pad * 0.85, "#c2d7ff");
+  strip(0, 12, -pad * 0.85, -pad, "#a2b8ff");
+  for (let lane = 1; lane < 12; lane++)
+    shape(
+      [point(lane, pad), point(lane, -pad)],
+      "#c7ddffa6",
+      Math.max(1, size * 0.075),
+    );
   // Each active finger illuminates one lane, behind all notes.
   if (glow) {
     const held = new Set([...run.hands.values()].map((p) => laneIndex(p.x)));
@@ -133,8 +144,6 @@ export function draw(ctx, run, time, settings, preview = false) {
     }
     ctx.globalAlpha = 1;
   }
-  strip(0, 12, travel * 0.0026, -travel * 0.0026, "#daedff");
-  strip(0, 12, -travel * 0.008, -travel * 0.0095, "#a2b8ff");
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, h * (0.15 + 0.005 * settings.cover), w, h);
@@ -433,7 +442,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   if (!preview && time < 2000)
     label(String(Math.ceil((2000 - time) / 500)), w / 2, h * 0.48, size * 2);
   if (run.combo && !preview) {
-    const x = w * 0.876,
+    const x = w * 0.886,
       y = h * 0.384;
     const pulse = full
       ? 0.18 * Math.max(0, 1 - (time - run.lastComboTime) / 135)
@@ -450,7 +459,7 @@ export function draw(ctx, run, time, settings, preview = false) {
       String(run.combo),
       x,
       y + size * 0.83,
-      Math.min(size * (1.65 + pulse), w * 0.075),
+      Math.min(size * (1.78 + pulse), w * 0.075),
       ap ? "#cbfff2" : "white",
     );
     ctx.restore();
