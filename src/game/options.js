@@ -1,0 +1,72 @@
+// label, initial value, then numeric bounds and step or an option list.
+export const groups = {
+  Play: {
+    speed: ["Note speed", 8, 1, 12, 0.01],
+    offset: ["Timing offset", 0, -200, 200, 1, "ms"],
+    cover: ["Lane cover", 0, 0, 100, 1, "%"],
+    sensitivity: ["Flick sensitivity", 100, 50, 180, 5, "%"],
+    mirror: ["Mirror chart", false],
+    lines: ["Simultaneous note lines", true],
+    check: ["Confirm settings before play", false],
+    orientation: ["Lock orientation in fullscreen", false],
+  },
+  Display: {
+    skin: ["Note style", "Glass", ["Glass", "Solid"]],
+    effects: ["Hit effects", "Standard", ["Standard", "Subtle", "Off"]],
+    brightness: ["Background brightness", 80, 50, 100, 10, "%"],
+    lanes: ["Lane opacity", 90, 0, 100, 10, "%"],
+    ribbon: ["Hold opacity", 85, 0, 100, 5, "%"],
+    guide: ["Trace guide opacity", 60, 10, 100, 5, "%"],
+    size: ["Note thickness", 110, 70, 160, 5, "%"],
+    refresh: ["Frame rate", "Device", ["Device", "60 FPS"]],
+    lightweight: ["Lightweight graphics", false],
+    skills: ["Skill display", true],
+    details: ["Early / Late / Flick", true],
+    ap: ["All Perfect highlight", true],
+  },
+  Audio: {
+    master: ["Master volume", 80, 0, 100, 1, "%"],
+    beat: ["Timing clicks", 35, 0, 100, 1, "%"],
+    hits: ["Note sounds", 85, 0, 100, 1, "%"],
+    empty: ["Empty taps", 55, 0, 100, 1, "%"],
+    menu: ["Menu sounds", 25, 0, 100, 1, "%"],
+    tapSound: ["Tap sound", "Crisp", ["Crisp", "Soft"]],
+    flickSound: ["Flick sound", "Crisp", ["Crisp", "Soft"]],
+    holdSound: ["Hold sound", "Soft", ["Crisp", "Soft"]],
+    traceSound: ["Trace sound", "Crisp", ["Crisp", "Soft"]],
+    haptic: ["Hit vibration", false],
+  },
+};
+export function options(saved = {}) {
+  const result = {};
+  for (const fields of Object.values(groups))
+    for (const [key, [, initial, min, max]] of Object.entries(fields)) {
+      const value = saved?.[key];
+      const valid = Array.isArray(min)
+        ? min.includes(value)
+        : typeof initial === "number"
+          ? Number.isFinite(value) && value >= min && value <= max
+          : typeof value === "boolean";
+      result[key] = valid ? value : initial;
+    }
+  return result;
+}
+export const travelTime = (speed) => 1550 * Math.pow(0.78, speed - 8);
+export function prepareChart(chart, settings) {
+  if (!settings.mirror) return chart;
+  return {
+    ...chart,
+    notes: chart.notes.map((n) => ({
+      ...n,
+      x: 12 - n.x,
+      ...(n.to != null ? { to: 12 - n.to } : {}),
+      ...(n.dir ? { dir: -n.dir } : {}),
+    })),
+  };
+}
+export const laneIndex = (x) => Math.min(11, Math.max(0, Math.floor(x)));
+export function recordLane(run, id, x, t) {
+  const lane = laneIndex(x);
+  const last = run.hands.get(id);
+  if (!last || laneIndex(last.x) !== lane) run.pulses[lane] = t;
+}

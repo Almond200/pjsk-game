@@ -122,3 +122,33 @@ locally playable entries and enables only imported difficulties plus Test.
 Imports use IndexedDB on this browser and site. Keep the files as backups.
 They do not sync between GitHub Pages and Apps Script, and clearing site
 data erases them. This importer does not read images, links or audio.
+
+## Show settings
+
+Open the gear next to fullscreen and language. Changes save on this browser.
+The [options reference](https://pjsekai.com/?4a62ca12fc) informed the controls.
+Our speed curve, sounds, skins and timing calibration are specific to this app.
+
+- **Play** adjusts note speed (1.00–12.00), timing offset (±200 ms), lane
+  cover, flick sensitivity, mirrored notes and chord lines. Speed changes
+  travel time only. Mirror also reverses directional flicks and slide ends.
+  You can confirm settings before a show and request orientation lock in
+  fullscreen on supported browsers.
+- **Display** controls Glass or Solid notes, thickness, effects, background,
+  lane and hold opacity, trace guides, skill messages, timing feedback and
+  the All Perfect combo highlight. Device mode uses browser refresh.
+  The 60 FPS option caps rendering. Lightweight mode reduces pixel density,
+  particles and glow.
+- **Audio** adjusts master, metronome, note, empty-tap and menu volume.
+  Try Crisp or Soft separately for taps, flicks, holds and traces. Vibration
+  requires browser support. Audio is synthesized locally.
+- **Preview** shows a repeating 100 BPM pattern. Enable preview clicks and
+  tap at the line. Increase the offset for consistently late taps and
+  decrease it for early taps. Positive offset moves the notes and judgment
+  later relative to the clicks. Recheck after changing audio devices.
+
+Each of the 12 lanes responds to contact, even when there is no note. A
+press still inside a valid judgment window can hit that note. Empty
+presses have no penalty. The right-side combo counts consecutive Perfect
+and Great judgments, including hold checkpoints. Good, Bad and Miss reset
+the streak. Great keeps the combo but ends the All Perfect highlight.

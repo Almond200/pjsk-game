@@ -1,16 +1,20 @@
+import { laneIndex, travelTime } from "./options.js";
 import { grades, position } from "./engine.js";
 const mint = "#6fe0be",
   pink = "#ff90b4",
   ice = "#e2eaff",
   amber = "#ffcf77";
 const colors = [mint, ice, amber, pink, "#aaa9bf"];
-export function draw(ctx, run, time) {
+export function draw(ctx, run, time, settings, preview = false) {
+  const travel = travelTime(settings.speed);
+  const full = settings.effects === "Standard" && !settings.lightweight;
+  const glow = settings.effects !== "Off";
   const w = ctx.canvas.clientWidth,
     h = ctx.canvas.clientHeight;
   const unit = (w * 0.92) / 12,
     size = Math.min(h * 0.049, w * 0.073);
   const point = (lane, ms) => {
-    const q = Math.max(0, Math.min(1.18, 1 - ms / 1550));
+    const q = Math.max(0, Math.min(1.18, 1 - ms / travel));
     const z = 0.29 * q + 0.71 * q * q;
     return [
       w / 2 + (lane - 6) * unit * (0.24 + 0.76 * z),
@@ -42,39 +46,67 @@ export function draw(ctx, run, time) {
   sky.addColorStop(1, "#152539");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 90; i++) {
-    ctx.fillStyle = "#ffffff55";
-    ctx.fillRect(
-      (w * ((i * 73) % 101)) / 101,
-      (h * ((i * 31) % 103)) / 103,
-      i % 3,
-      2,
-    );
-  }
+  if (!settings.lightweight)
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = "#ffffff55";
+      ctx.fillRect(
+        (w * ((i * 73) % 101)) / 101,
+        (h * ((i * 31) % 103)) / 103,
+        i % 3,
+        2,
+      );
+    }
   function strip(a, b, start, end, color) {
     shape(
       [point(a, start), point(b, start), point(b, end), point(a, end)],
       color,
     );
   }
-  strip(0, 12, 1550, -225, "#111528df");
+  ctx.fillStyle = "rgba(0,0,0," + (1 - settings.brightness / 100) + ")";
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalAlpha = settings.lanes / 100;
+  strip(0, 12, travel, -travel * 0.15, "#111528df");
+  ctx.globalAlpha = 1;
   for (let i = 0; i <= 12; i++)
     shape(
-      [point(i, 1550), point(i, -225)],
+      [point(i, travel), point(i, -travel * 0.15)],
       i % 3 ? "#ffffff19" : "#b4cafa60",
       i === 0 || i === 12 ? 3 : 1,
     );
   const beat = 60000 / run.chart.bpm;
-  for (let t = Math.ceil(time / beat) * beat; t < time + 1550; t += beat)
-    strip(0, 12, t - time, t - time - 3, "#ffffff35");
-  strip(0, 12, 4, -4, "#daedff");
-  strip(0, 12, -12, -14, "#a2b8ff");
+  for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
+    strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
+  // Each active finger illuminates one lane, behind all notes.
+  if (glow) {
+    const held = new Set([...run.hands.values()].map((p) => laneIndex(p.x)));
+    const light = ctx.createLinearGradient(0, h * 0.24, 0, h * 0.94);
+    light.addColorStop(0, "#5fafff00");
+    light.addColorStop(0.83, "#72cfff96");
+    light.addColorStop(0.87, "#8cffffda");
+    light.addColorStop(1, "#63a1ff00");
+    for (let i = 0; i < 12; i++) {
+      const flash = Math.max(0, 1 - (time - run.pulses[i]) / 210);
+      const strength = Math.max(flash, held.has(i) ? 0.56 : 0);
+      if (!strength) continue;
+      ctx.globalAlpha = Math.min(1, strength) * (full ? 1 : 0.55);
+      strip(i, i + 1, travel, -travel * 0.12, light);
+      strip(i, i + 1, travel * 0.009, -travel * 0.01, "#b6fffe");
+    }
+    ctx.globalAlpha = 1;
+  }
+  strip(0, 12, travel * 0.0026, -travel * 0.0026, "#daedff");
+  strip(0, 12, -travel * 0.008, -travel * 0.0095, "#a2b8ff");
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, h * (0.15 + 0.005 * settings.cover), w, h);
+  ctx.clip();
+  ctx.globalAlpha = settings.ribbon / 100;
   for (let i = run.firstHold; i < run.holds.length; i++) {
     const n = run.holds[i];
-    if (n.t - time > 1550) break;
+    if (n.t - time > travel) break;
     if (time > n.end) continue;
     const a = Math.max(time, n.t),
-      b = Math.min(time + 1550, n.end);
+      b = Math.min(time + travel, n.end);
     const edge = (t, side) =>
       point(position(n, t) + (side * n.width) / 2, t - time);
     // Project intermediate points too so slide markers stay on the ribbon.
@@ -89,6 +121,47 @@ export function draw(ctx, run, time) {
     shape([...left, ...right.reverse()], "#60dabb77");
     shape(left, mint, 2);
     shape(right, mint, 2);
+    if (a === time && glow) {
+      const center = position(n, a);
+      for (const finger of run.hands.values()) {
+        if (Math.abs(finger.x - center) > n.width / 2 + 1) continue;
+        const [x, y] = point(center, 0);
+        ctx.save();
+        ctx.globalAlpha = full ? 0.85 : 0.55;
+        ctx.shadowBlur = full ? size * 0.55 : 0;
+        ctx.shadowColor = mint;
+        ctx.strokeStyle = mint;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(
+          x,
+          y,
+          n.width * unit * 0.47,
+          size * (0.23 + 0.05 * Math.cos(time / 65)),
+          0,
+          0,
+          Math.PI * 2,
+        );
+        ctx.stroke();
+        if (full)
+          for (let j = 0; j < 6; j++) {
+            const phase = (time / 420 + j / 6) % 1;
+            ctx.globalAlpha = (1 - phase) * 0.9;
+            const cx = x + Math.sin(j * 14) * n.width * unit * 0.4;
+            const cy = y - phase * size * 1.7;
+            shape(
+              [
+                [cx, cy],
+                [cx, cy - size * 0.18],
+              ],
+              mint,
+              2.5,
+            );
+          }
+        ctx.restore();
+        break;
+      }
+    }
     if (a === time)
       strip(
         position(n, a) - n.width / 2,
@@ -98,16 +171,41 @@ export function draw(ctx, run, time) {
         mint,
       );
   }
+  ctx.globalAlpha = 1;
+  let previous;
   for (let i = run.cursor; i < run.notes.length; i++) {
     const n = run.notes[i],
       dt = n.t - time;
-    if (dt > 1550) break;
+    if (dt > travel) break;
     if (n.done) continue;
     const offset = n.kind === "trace" ? Math.max(dt, 0) : dt;
     const [x, y] = point(n.x, offset),
       left = point(n.x - n.width / 2, offset)[0],
       width = 2 * (x - left);
-    const k = Math.min(size, width * 0.26) * (0.42 + 0.58 * (y / h));
+    if (n.kind !== "tick") {
+      if (previous && previous.t === n.t && settings.lines)
+        shape([point(previous.x, dt), [x, y]], "#c4d9ffba", 2);
+      if (
+        n.kind === "trace" &&
+        previous?.kind === "trace" &&
+        n.t > previous.t &&
+        n.t - previous.t <= 400 &&
+        Math.abs(previous.x - n.x) <= 3
+      ) {
+        ctx.globalAlpha = settings.guide / 100;
+        shape(
+          [point(previous.x, previous.t - time), [x, y]],
+          mint,
+          Math.max(2, size * 0.14),
+        );
+        ctx.globalAlpha = 1;
+      }
+      previous = n;
+    }
+    const k =
+      (settings.size / 100) *
+      Math.min(size, width * 0.26) *
+      (0.42 + 0.58 * (y / h));
     const color = n.gold
       ? amber
       : n.kind === "tap"
@@ -118,12 +216,12 @@ export function draw(ctx, run, time) {
     ctx.save();
     ctx.translate(x, y);
     ctx.shadowColor = color;
-    ctx.shadowBlur = k * 0.5;
+    ctx.shadowBlur = full ? k * 0.5 : 0;
     if (n.kind === "tick" || n.kind === "trace") {
       const r = k * (n.kind === "tick" ? 0.27 : 0.64);
       if (n.kind === "trace") {
         ctx.fillStyle = color;
-        ctx.globalAlpha = 0.52;
+        ctx.globalAlpha = settings.guide / 100;
         ctx.beginPath();
         ctx.roundRect(-width / 2, -r * 0.24, width, r * 0.48, r * 0.24);
         ctx.fill();
@@ -145,7 +243,15 @@ export function draw(ctx, run, time) {
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#ffffffb0";
-      ctx.fillRect(-width * 0.46, -k * 0.18, width * 0.92, k * 0.1);
+      if (settings.skin === "Glass")
+        ctx.fillRect(-width * 0.46, -k * 0.18, width * 0.92, k * 0.1);
+      else {
+        ctx.strokeStyle = "#152539";
+        ctx.lineWidth = Math.max(1, k * 0.08);
+        ctx.stroke();
+        ctx.fillStyle = "#152539";
+        ctx.fillRect(-width * 0.12, -k * 0.06, width * 0.24, k * 0.12);
+      }
       if (n.kind === "flick") {
         ctx.translate(0, -k * 1.15);
         ctx.rotate(((n.dir || 0) * Math.PI) / 4);
@@ -163,38 +269,117 @@ export function draw(ctx, run, time) {
     }
     ctx.restore();
   }
-  for (const e of run.effects) {
-    if (e.g > 2) continue;
-    const q = (time - e.t) / 480;
-    ctx.globalAlpha = Math.max(0, 1 - q);
-    if (e.kind === "trace") {
-      const [x, y] = point(e.x, 0);
-      const r = size * (0.4 + q * 1.25);
-      for (const sign of [-1, 1])
+  ctx.restore();
+  if (glow)
+    for (const e of run.effects) {
+      if (e.g > 2) continue;
+      const q = Math.max(0, (time - e.t) / 480);
+      ctx.globalAlpha = Math.max(0, 1 - q);
+      const [cx, cy] = point(e.x, 0);
+      if (e.kind === "flick") {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(((e.dir || 0) * Math.PI) / 4);
+        for (let i = 0; i < (full ? 3 : 1); i++) {
+          const y = -size * (0.6 + i * 0.55 + 3.4 * Math.sqrt(q));
+          shape(
+            [
+              [-size * 0.67, y],
+              [0, y - size * 0.52],
+              [size * 0.67, y],
+            ],
+            pink,
+            Math.max(2, size * 0.15),
+          );
+        }
+        ctx.restore();
+        continue;
+      }
+      if (e.kind === "tick" || e.kind === "head" || e.kind === "release") {
+        const r = size * (0.2 + q);
         shape(
           [
-            [x + sign * r * 0.5, y - r * 0.32],
-            [x + sign * r, y],
-            [x + sign * r * 0.5, y + r * 0.32],
+            [cx - r, cy],
+            [cx, cy - r],
+            [cx + r, cy],
+            [cx, cy + r],
+            [cx - r, cy],
           ],
           mint,
-          3,
+          2.5,
         );
-      continue;
+        continue;
+      }
+      if (full && e.kind === "tap") {
+        for (let j = -2; j <= 2; j++) {
+          const dx = j * size * 0.45,
+            dy = size * (1.8 - 0.3 * Math.abs(j));
+          shape(
+            [
+              [cx + dx * q, cy - dy * q],
+              [cx + dx * (q + 0.35), cy - dy * (q + 0.35)],
+            ],
+            ice,
+            2,
+          );
+        }
+      }
+      if (e.kind === "trace") {
+        const [x, y] = point(e.x, 0);
+        const r = size * (0.4 + q * 1.25);
+        for (const sign of [-1, 1])
+          shape(
+            [
+              [x + sign * r * 0.5, y - r * 0.32],
+              [x + sign * r, y],
+              [x + sign * r * 0.5, y + r * 0.32],
+            ],
+            mint,
+            3,
+          );
+        continue;
+      }
+      ctx.strokeStyle = colors[e.g];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(...point(e.x, 0), size * (0.3 + q * 1.65), 0, Math.PI * 2);
+      ctx.stroke();
     }
-    ctx.strokeStyle = colors[e.g];
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(...point(e.x, 0), size * (0.3 + q * 1.65), 0, Math.PI * 2);
-    ctx.stroke();
-  }
   ctx.globalAlpha = 1;
   const e = run.effects.at(-1);
-  if (e) {
+  if (e && (!preview || e.g !== 4)) {
     label(grades[e.g].toUpperCase(), w / 2, h * 0.69, size * 1.2, colors[e.g]);
-    label(e.detail, w / 2, h * 0.745, size * 0.62);
+    if (settings.details)
+      label(
+        e.detail === "Direction" ? "Flick" : e.detail,
+        w / 2,
+        h * 0.745,
+        size * 0.62,
+      );
   }
-  if (time < 2000)
+  if (!preview && time < 2000)
     label(String(Math.ceil((2000 - time) / 500)), w / 2, h * 0.48, size * 2);
-  if (run.combo) label(run.combo + " ×", w / 2, h * 0.32, size * 1.1);
+  if (run.combo && !preview) {
+    const x = w * 0.876,
+      y = h * 0.384;
+    const pulse = full
+      ? 0.18 * Math.max(0, 1 - (time - run.lastComboTime) / 135)
+      : 0;
+    const ap =
+      settings.ap &&
+      run.combo === run.counts[0] &&
+      run.counts.slice(1).every((v) => v === 0);
+    ctx.save();
+    ctx.shadowColor = ap ? "#9aeaff" : "#090a18";
+    ctx.shadowBlur = full ? size * 0.38 : 0;
+    label("COMBO", x, y - size * 0.78, size * 0.56, ap ? mint : ice);
+    label(
+      String(run.combo),
+      x,
+      y + size * 0.83,
+      Math.min(size * (1.65 + pulse), w * 0.075),
+      ap ? "#cbfff2" : "white",
+    );
+    ctx.restore();
+  }
 }

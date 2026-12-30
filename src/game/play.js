@@ -1,8 +1,23 @@
+import { prepareChart } from "./options.js";
+import { sound } from "./sound.js";
 import { Run, grades } from "./engine.js";
 import { draw } from "./stage.js";
 import "./play.css";
 
-export function play(chart, show) {
+export function play(original, show) {
+  const settings = show.settings;
+  const chart = prepareChart(original, settings);
+  const beat = 60000 / chart.bpm;
+  const scheduled = new Set();
+  let nextBeat = 0,
+    lastFrame = -Infinity;
+  if (
+    settings.orientation &&
+    document.fullscreenElement &&
+    screen.orientation?.lock
+  )
+    screen.orientation.lock(screen.orientation.type).catch(() => {});
+
   const endTime = chart.duration + 1500;
   const root = document.createElement("div");
   root.id = "play";
@@ -29,14 +44,13 @@ export function play(chart, show) {
     frame,
     start,
     elapsed,
-    audio,
     active = false;
   function resize() {
-    const dpr = Math.min(devicePixelRatio, 2);
+    const dpr = settings.lightweight ? 1 : Math.min(devicePixelRatio, 2);
     canvas.width = canvas.clientWidth * dpr;
     canvas.height = canvas.clientHeight * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (run) draw(ctx, run, elapsed);
+    if (run) draw(ctx, run, elapsed - settings.offset, settings);
   }
   resize();
   window.addEventListener("resize", resize, opts);
@@ -45,11 +59,12 @@ export function play(chart, show) {
     clearTimeout(introTimer);
     cancelAnimationFrame(frame);
     run?.hands.clear();
-    audio?.close();
-    audio = null;
+    for (const source of scheduled) source.stop();
+    scheduled.clear();
   }
   function leave() {
     stop();
+    if (settings.orientation) screen.orientation?.unlock?.();
     controller.abort();
     root.remove();
     for (const el of library) el.inert = false;
@@ -62,6 +77,11 @@ export function play(chart, show) {
     stop();
     outro.hidden = true;
     run = new Run(chart, show.team);
+    run.onHit = (kind) => {
+      sound.play(kind, settings);
+      if (settings.haptic && kind !== "empty" && kind !== "tick")
+        navigator.vibrate?.(8);
+    };
     elapsed = 0;
     sheet.className = "sheet intro";
     sheet.hidden = false;
@@ -69,11 +89,7 @@ export function play(chart, show) {
     <div class="credit"><small>NOW PLAYING</small><h2 class="track"></h2><div class="artist"></div><p>${chart.bpm} BPM &nbsp; / &nbsp; ${run.notes.length} notes</p></div></div>`;
     identify();
     // Unlock sound during the initiating tap, before the visual transition.
-    if (window.AudioContext)
-      try {
-        audio = new AudioContext();
-        audio.resume().catch(() => {});
-      } catch {}
+    sound.prepare(settings);
     introTimer = setTimeout(begin, 2350);
   }
   function pause() {
@@ -126,7 +142,7 @@ export function play(chart, show) {
      <div>${run.score > previous ? "New best" : "Best · " + previous.toLocaleString()}</div>
      <div class="rank">${rank}</div></div>
      <div class="details">${grades.map((g, i) => '<div class="result">' + g + "<b>" + run.counts[i] + "</b></div>").join("")}
-     <div class="timing">Early ${run.early} &nbsp; · &nbsp; Late ${run.late}</div></div>
+     <div class="timing">Early ${run.early} &nbsp; · &nbsp; Late ${run.late} &nbsp; · &nbsp; Flick ${run.wrongFlicks}</div></div>
      <div class="numbers"><div>Accuracy<b>${(100 * accuracy).toFixed(2)}%</b></div><div>Max combo<b>${run.best} / ${run.notes.length}</b></div><div>Life<b>${run.life}</b></div></div>
      <div class="actions"><button>Team</button><button id="restart">Play again</button></div></div>`;
     identify();
@@ -135,9 +151,30 @@ export function play(chart, show) {
   }
   function step() {
     elapsed = performance.now() - start;
-    run.advance(elapsed);
-    draw(ctx, run, elapsed);
-    const skill = run.skill;
+    const now = elapsed - settings.offset;
+    run.advance(now);
+    // Keep a short audio queue, including on high refresh displays.
+    while (nextBeat <= elapsed + 150 && nextBeat < chart.duration) {
+      if (nextBeat >= elapsed - 25) {
+        const node = sound.play(
+          "beat",
+          settings,
+          Math.max(0, nextBeat - elapsed),
+        );
+        if (node) {
+          scheduled.add(node);
+          node.onended = () => scheduled.delete(node);
+        }
+      }
+      nextBeat += beat;
+    }
+    if (settings.refresh === "60 FPS" && elapsed - lastFrame < 15.5) {
+      frame = requestAnimationFrame(step);
+      return;
+    }
+    lastFrame = elapsed;
+    draw(ctx, run, elapsed - settings.offset, settings);
+    const skill = settings.skills && run.skill;
     const text =
       skill && skill.key !== "off"
         ? (skill.encore
@@ -170,38 +207,9 @@ export function play(chart, show) {
     active = true;
     sheet.className = "sheet";
     sheet.hidden = true;
-    // Schedule short unpitched timing clicks independently of frame rate.
-    if (window.AudioContext) {
-      try {
-        audio ??= new AudioContext();
-        audio.resume().catch(() => {});
-        const buffer = audio.createBuffer(
-          1,
-          Math.floor(audio.sampleRate * 0.028),
-          audio.sampleRate,
-        );
-        const samples = buffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++)
-          samples[i] =
-            (Math.random() * 2 - 1) *
-            0.22 *
-            Math.exp((-7 * i) / samples.length);
-        const beat = 60000 / chart.bpm;
-        const base = audio.currentTime;
-        for (
-          let t = Math.ceil(elapsed / beat) * beat;
-          t < chart.duration;
-          t += beat
-        ) {
-          const click = audio.createBufferSource();
-          click.buffer = buffer;
-          click.connect(audio.destination);
-          click.start(base + (t - elapsed) / 1000);
-        }
-      } catch {
-        /* silent play on devices without Web Audio */
-      }
-    }
+    sound.unlock();
+    nextBeat = Math.ceil(elapsed / beat) * beat;
+    lastFrame = -Infinity;
     start = performance.now() - elapsed;
     step();
   }
@@ -235,11 +243,12 @@ export function play(chart, show) {
           run.input(
             action,
             e.pointerId,
-            Math.abs(t - elapsed) < 250 ? t : performance.now() - start,
+            (Math.abs(t - elapsed) < 250 ? t : performance.now() - start) -
+              settings.offset,
             6 + ((event.clientX / w - 0.5) * 12) / 0.92,
             event.clientX,
             event.clientY,
-            Math.max(9, Math.min(18, w * 0.018)),
+            (Math.max(9, Math.min(18, w * 0.018)) * 100) / settings.sensitivity,
           );
         }
       },
@@ -254,5 +263,16 @@ export function play(chart, show) {
     opts,
   );
   window.addEventListener("popstate", leave, opts);
-  intro();
+  if (settings.check) {
+    sheet.innerHTML =
+      "<div><h2>Show settings</h2><p>Speed " +
+      settings.speed.toFixed(2) +
+      " · Timing " +
+      settings.offset +
+      " ms · Mirror " +
+      (settings.mirror ? "on" : "off") +
+      '</p><div class="actions"><button>Back</button><button id="restart">Start</button></div></div>';
+    find(".actions button").onclick = leave;
+    find("#restart").onclick = intro;
+  } else intro();
 }

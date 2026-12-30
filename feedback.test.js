@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Run } from "./src/game/engine.js";
+import {
+  options,
+  prepareChart,
+  travelTime,
+  laneIndex,
+} from "./src/game/options.js";
+import { waveform } from "./src/game/sound.js";
+const note = { kind: "tap", x: 3, t: 500, width: 2 };
+function setup(notes = [note]) {
+  const r = new Run({ level: 10, bpm: 120, notes });
+  const heard = [];
+  r.onHit = (kind) => heard.push(kind);
+  return { r, heard };
+}
+test("all 12 lanes light for empty taps without a judgment", () => {
+  const { r, heard } = setup();
+  for (let i = 0; i < 12; i++) {
+    r.input("down", 1, 10 + i, i + 0.5, 10, 10);
+    r.input("up", 1, 40 + i, i + 0.5, 10, 10);
+    assert.equal(r.pulses[i], 10 + i);
+  }
+  assert.deepEqual(heard, Array(12).fill("empty"));
+  assert.equal(r.score, 0);
+  assert.equal(r.life, 1000);
+  assert.equal(r.combo, 0);
+  assert.equal(laneIndex(-0.5), 0);
+  assert.equal(laneIndex(12.5), 11);
+});
+test("simultaneous fingers illuminate independent lanes and do not retrigger on drag", () => {
+  const { r, heard } = setup();
+  r.input("down", 1, 50, 2.5, 10, 10);
+  r.input("down", 2, 50, 7.5, 100, 10);
+  r.input("move", 2, 75, 8.25, 120, 10);
+  assert.deepEqual([r.pulses[2], r.pulses[7], r.pulses[8]], [50, 50, 75]);
+  assert.deepEqual(heard, ["empty", "empty"]);
+});
+test("Perfect and Great keep the combo, empty taps leave it intact and Good breaks it", () => {
+  const { r, heard } = setup([
+    note,
+    { ...note, t: 1000 },
+    { ...note, t: 1500 },
+  ]);
+  r.input("down", 1, 500, 3, 20, 20);
+  r.input("down", 2, 1060, 3, 20, 20);
+  r.input("down", 3, 1110, 10, 300, 30);
+  assert.equal(r.combo, 2);
+  assert.equal(r.best, 2);
+  r.input("down", 4, 1600, 3, 20, 20);
+  assert.equal(r.combo, 0);
+  assert.deepEqual(heard, ["tap", "tap", "empty", "tap"]);
+});
+test("one cue per hold checkpoint, successful release, trace and swipe", () => {
+  const { r, heard } = setup([
+    { ...note, kind: "hold", end: 1000 },
+    { ...note, t: 1500, kind: "trace" },
+    { ...note, t: 2000, kind: "flick" },
+  ]);
+  r.input("down", 1, 500, 3, 20, 100);
+  r.advance(810);
+  r.advance(845);
+  r.input("up", 1, 1000, 3, 20, 100);
+  r.input("down", 2, 1200, 3, 20, 100);
+  r.advance(1500);
+  r.input("move", 2, 2000, 3, 20, 70);
+  assert.deepEqual(heard, [
+    "head",
+    "tick",
+    "release",
+    "empty",
+    "trace",
+    "flick",
+  ]);
+  assert.equal(r.combo, 5);
+});
+test("mirror maps slide endpoints and flicks without modifying source data", () => {
+  const chart = {
+    notes: [{ ...note, kind: "hold", to: 10, end: 1500, dir: -1, flick: true }],
+  };
+  const reversed = prepareChart(chart, { mirror: true });
+  assert.deepEqual(reversed.notes[0], {
+    ...chart.notes[0],
+    x: 9,
+    to: 2,
+    dir: 1,
+  });
+  assert.deepEqual(prepareChart(reversed, { mirror: true }), chart);
+});
+test("speed affects travel time only, invalid saved options use defaults", () => {
+  assert.ok(travelTime(12) < travelTime(8) && travelTime(8) < travelTime(1));
+  assert.deepEqual(
+    options({ master: -9, skin: "other", speed: "10", ap: 1 }),
+    options(),
+  );
+});
+test("all sounds have bounded samples and decay to silence", () => {
+  for (const kind of [
+    "empty",
+    "beat",
+    "menu",
+    "tap",
+    "head",
+    "tick",
+    "release",
+    "trace",
+    "flick",
+  ]) {
+    const a = waveform(kind, 48000);
+    assert.ok(a.every((v) => Math.abs(v) < 1));
+    assert.ok(a.some((v) => Math.abs(v) > 0.06));
+    assert.ok(Math.abs(a.at(-1)) < 0.001);
+  }
+});

@@ -1,0 +1,226 @@
+#options {
+  width: min(850px, 95vw);
+  height: min(680px, 94dvh);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  background: #20242e;
+  color: #edf1fb;
+  border: 1px solid #51596d;
+  border-radius: 22px;
+  font:
+    700 15px "Nunito Variable",
+    sans-serif;
+  box-shadow: 0 20px 100px #0008;
+}
+#options[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+#options button {
+  font: inherit;
+  float: none;
+  align-self: center;
+  padding: 0 16px;
+  height: 38px;
+  min-height: 36px;
+  border-radius: 12px;
+  background: #343b4b;
+  color: inherit;
+  touch-action: manipulation;
+}
+#options .optHead,
+#options .optFoot,
+#options .optTabs,
+#options .adjust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#options .optHead {
+  padding: 16px 22px 12px;
+}
+#options h2 {
+  font-size: 23px;
+  margin: 0;
+}
+#options #done,
+#options button[aria-pressed="true"] {
+  background: #b5d7ed;
+  color: #172336;
+}
+#options .optTabs {
+  padding: 0 22px 12px;
+  border-bottom: 1px solid #ffffff18;
+}
+#options .optTabs button {
+  flex: 1;
+}
+.optBody {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  min-height: 0;
+}
+.audition {
+  padding: 16px;
+  min-width: 0;
+  overflow: auto;
+  background: #181c26;
+  text-align: center;
+}
+#options canvas {
+  display: block;
+  touch-action: none;
+  width: 100%;
+  height: 55%;
+  min-height: 110px;
+  border-radius: 12px;
+}
+#latency {
+  color: #a4e1d3;
+  font-size: 14px;
+  padding: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+#options p {
+  line-height: 1.4;
+  margin: 12px auto;
+  max-width: 32ch;
+  color: #bec7da;
+}
+#fields {
+  padding: 0 20px 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #586277 transparent;
+  overscroll-behavior: contain;
+}
+.optRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 58px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ffffff12;
+}
+#options label {
+  display: block;
+  cursor: pointer;
+  padding: 6px 0;
+}
+#options output {
+  color: #a4e1d3;
+  font-variant-numeric: tabular-nums;
+}
+#options .adjust {
+  grid-column: 1/-1;
+}
+#options .adjust button {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+}
+#options input {
+  width: auto;
+  outline: revert;
+  accent-color: #a4e1d3;
+  cursor: pointer;
+}
+#options input[type="range"] {
+  min-width: 0;
+  flex: 1;
+  height: 32px;
+}
+#options input[type="checkbox"] {
+  appearance: none;
+  height: 26px;
+  width: 46px;
+  border-radius: 20px;
+  background: #50596d;
+  position: relative;
+}
+#options input[type="checkbox"]:checked {
+  background: #82ccb9;
+}
+#options input[type="checkbox"]:before {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  top: 3px;
+  left: 3px;
+}
+#options input[type="checkbox"]:checked:before {
+  left: 23px;
+  background: #18342e;
+}
+#options select {
+  appearance: auto;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #343b4b;
+}
+#options option {
+  background: #343b4b;
+  color: white;
+}
+#options .optFoot {
+  border-top: 1px solid #ffffff18;
+  padding: 12px 20px;
+  font-size: 13px;
+  color: #b7c2d7;
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  .optBody {
+    grid-template-columns: 1fr;
+    grid-template-rows: 30% 70%;
+  }
+  #options .audition {
+    display: grid;
+    grid-template-columns: 54% 46%;
+    padding: 8px;
+  }
+  #options canvas {
+    height: 100%;
+    min-height: 0;
+    grid-row: 1/4;
+  }
+  #options .audition p,
+  #options #listen,
+  #latency {
+    font-size: 12px;
+    margin: auto;
+    padding: 3px 7px;
+  }
+  #options .optTabs {
+    gap: 6px;
+  }
+  #options .optTabs button {
+    padding: 0 8px;
+  }
+  #options .optFoot {
+    padding: 8px 12px;
+  }
+}
+@media (max-height: 530px) {
+  #options .optHead,
+  #options .optTabs,
+  #options .optFoot {
+    padding: 4px 14px;
+  }
+  #options h2 {
+    font-size: 18px;
+  }
+  #options button {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .audition {
+    padding: 8px;
+  }
+}

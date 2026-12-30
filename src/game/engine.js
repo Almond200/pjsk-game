@@ -1,3 +1,4 @@
+import { recordLane } from "./options.js";
 import { schedule, skillHit, updateSkill } from "./team.js";
 // Chart times in milliseconds. x is a center in 12-lane space.
 export const windows = {
@@ -58,6 +59,9 @@ export class Run {
       ((chart.power ?? 200000) * 4 * (1 + 0.005 * (chart.level - 5))) /
       this.notes.reduce((s, n) => s + weight(n), 0);
     this.hands = new Map();
+    this.pulses = Array(12).fill(-Infinity);
+    this.wrongFlicks = 0;
+    this.lastComboTime = -Infinity;
     this.score = this.combo = this.best = this.cursor = 0;
     this.life = 1000;
     this.counts = grades.map(() => 0);
@@ -85,6 +89,11 @@ export class Run {
     );
     this.combo = g < 2 ? this.combo + 1 : 0;
     this.best = Math.max(this.best, this.combo);
+    if (this.combo) this.lastComboTime = t;
+    if (wrong && g !== 0) this.wrongFlicks++;
+    if (g < 3) this.onHit?.(n.kind);
+    else if (g === 3 && (n.kind === "head" || n.kind === "tap"))
+      this.onHit?.("empty");
     const damage =
       g === 3 ? 50 : g === 4 ? (contact(n) && !n.gold ? 40 : 80) : 0;
     this.life = Math.max(
@@ -97,6 +106,7 @@ export class Run {
     this.effects.push({
       x: n.x,
       kind: n.kind,
+      dir: n.dir,
       t,
       g,
       detail: wrong
@@ -177,6 +187,9 @@ export class Run {
   input(action, id, t, x, px, py, threshold = 12) {
     const p = { x, px, py, t };
     const previous = this.hands.get(id)?.last;
+    if (!previous && action !== "down") return;
+    if (action === "down" || (action === "move" && previous))
+      recordLane(this, id, x, t);
     if (action === "down" || (previous && action !== "cancel"))
       this.contactPath(action === "down" ? null : previous, p);
     this.advance(t - 0.001);
@@ -188,6 +201,7 @@ export class Run {
         (n) => n.kind === "tap" || n.kind === "head",
       );
       if (n) this.award(n, judge(n.kind, t - n.t), t);
+      else this.onHit?.("empty");
     } else {
       const hand = this.hands.get(id);
       if (!hand) return;

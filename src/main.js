@@ -1,3 +1,4 @@
+import { setupOptions } from "./settings.js";
 import { defaultTeam, skills } from "./game/team.js";
 import { chartKey, chartStore, readCharts } from "./charts.js";
 import { play } from "./game/play.js";
@@ -9,6 +10,7 @@ const prefs = (() => {
     return {};
   }
 })();
+const settings = setupOptions(prefs);
 let language = prefs.titleLanguage === "en" ? "en" : "ja";
 const practice = {
   id: -1,
@@ -41,6 +43,7 @@ import {
   Clock3,
   AudioWaveform,
   FileUp,
+  Settings,
   Play,
 } from "lucide";
 import { browse, difficulties } from "./catalog";
@@ -63,6 +66,7 @@ const icons = {
   Clock3,
   AudioWaveform,
   FileUp,
+  Settings,
   Play,
 };
 const icon = (name) => `<i data-lucide="${name}"></i>`;
@@ -253,6 +257,7 @@ phone.onclick = (e) => {
       team: [...team],
       key: chartKey(song.id, state.difficulty),
       prefs,
+      settings,
     });
     return;
   }
@@ -371,7 +376,11 @@ dialog.onclose = () => {
   translate();
 };
 window.onkeydown = (e) => {
-  if ($("#play") || e.target.matches("input,select") || $("dialog").open)
+  if (
+    $("#play") ||
+    e.target.matches("input,select") ||
+    document.querySelector("dialog[open]")
+  )
     return;
   if (review) {
     if (e.key === "Escape") history.back();
