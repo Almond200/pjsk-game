@@ -153,7 +153,7 @@ export function parseSus(text, level) {
       const head = marker(first, "head"),
         tail = marker(last, "release");
       if (head) parts.push(head);
-      if (tail) parts.push(tail);
+      if (tail) parts.push({ ...tail, tail: true });
       for (const e of chain)
         if (e.type === 3) parts.push({ kind: "tick", t: time(e.beat) });
       for (

@@ -1,4 +1,4 @@
-import { prepareChart } from "./options.js";
+import { prepareChart, touchLane } from "./options.js";
 import { sound } from "./sound.js";
 import { Run, grades } from "./engine.js";
 import { draw } from "./stage.js";
@@ -22,9 +22,10 @@ export function play(original, show) {
   const endTime = chart.duration + 1500;
   const root = document.createElement("div");
   root.id = "play";
-  root.innerHTML = `<canvas aria-label="Touch rhythm lanes"></canvas>
- <div class="hud"><div>Score <b id="points"></b></div><span id="skill"></span><div>Life <b id="life"></b><meter min="0" max="2000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
- <progress max="${endTime}"></progress><div class="outro" hidden></div><div class="sheet"></div>`;
+  root.style.setProperty("--screen-scale", settings.screenSize / 100);
+  root.innerHTML = `<div class="playfield"><canvas aria-label="Touch rhythm lanes"></canvas>
+ <div class="hud"><div>Score <b id="points"></b></div><span id="skill"></span><div>Life <b id="life"></b><meter aria-label="Life" min="0" max="1000" value="1000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
+ <progress max="${endTime}"></progress><div class="outro" hidden></div></div><div class="sheet"></div>`;
   const library = document.querySelectorAll("body > header,body > main");
   for (const el of library) el.inert = true;
   document.body.append(root);
@@ -74,10 +75,20 @@ export function play(original, show) {
     find(".track").textContent = show.title;
     find(".artist").textContent = show.artist;
   }
+  function updateLife() {
+    if (life.textContent === String(run.life)) return;
+    life.textContent = String(run.life);
+    meter.value = Math.min(meter.max, run.life);
+    meter.setAttribute("aria-valuetext", run.life + " life");
+  }
   function intro() {
     stop();
     outro.hidden = true;
     run = new Run(chart, show.team);
+    updateLife();
+    points.textContent = "0000000";
+    progress.value = 0;
+    skillLabel.textContent = "";
     run.onHit = (kind) => {
       sound.play(kind, settings);
       if (settings.haptic && kind !== "empty" && kind !== "tick")
@@ -196,10 +207,7 @@ export function play(original, show) {
     if (skillLabel.textContent !== text) skillLabel.textContent = text;
     const score = String(run.score).padStart(7, "0");
     if (points.textContent !== score) points.textContent = score;
-    if (life.textContent !== String(run.life)) {
-      life.textContent = run.life;
-      meter.value = run.life;
-    }
+    updateLife();
     progress.value = elapsed;
     if (elapsed >= chart.duration && outro.hidden) {
       outro.textContent = outcome();
@@ -247,7 +255,7 @@ export function play(original, show) {
         if (!active || elapsed >= chart.duration) return;
         e.preventDefault();
         if (action === "down") canvas.setPointerCapture(e.pointerId);
-        const w = canvas.clientWidth;
+        const rect = canvas.getBoundingClientRect();
         const samples = action === "move" && e.getCoalescedEvents?.();
         for (const event of samples?.length ? samples : [e]) {
           const t = event.timeStamp - start;
@@ -256,10 +264,11 @@ export function play(original, show) {
             e.pointerId,
             (Math.abs(t - elapsed) < 250 ? t : performance.now() - start) -
               settings.offset,
-            6 + ((event.clientX / w - 0.5) * 12) / 0.92,
+            touchLane(event.clientX, rect),
             event.clientX,
             event.clientY,
-            (Math.max(9, Math.min(18, w * 0.018)) * 100) / settings.sensitivity,
+            (Math.max(9, Math.min(18, rect.width * 0.018)) * 100) /
+              settings.sensitivity,
           );
         }
       },

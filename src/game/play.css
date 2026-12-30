@@ -1,7 +1,8 @@
 #play {
   position: fixed;
   inset: 0;
-  background: #121626;
+  background: #080b14;
+  touch-action: none;
   z-index: 5;
   font:
     700 clamp(14px, 2.5vmin, 24px) "Nunito Variable",
@@ -9,6 +10,13 @@
   user-select: none;
   -webkit-user-select: none;
   overscroll-behavior: none;
+}
+#play .playfield {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--screen-scale, 1));
+  background: #121626;
+  overflow: hidden;
 }
 #play canvas {
   width: 100%;
@@ -169,7 +177,8 @@
 #play .sleeve strong:not(.cover strong) {
   display: block;
   letter-spacing: 0.08em;
-  background: #b95479;
+  background: var(--badge);
+  color: var(--ink);
   padding: 0.42em 1em;
   font-size: clamp(12px, 2.4vmin, 22px);
   text-transform: uppercase;
@@ -178,11 +187,25 @@
 #play .sleeve .cover {
   border-radius: 0.7em 0.7em 0 0;
 }
+#play .credit,
+#play .songResult,
+#play .songResult > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#play .summary .songResult small {
+  display: inline-block;
+  padding: 0.3em 0.7em;
+  border-radius: 0.45em;
+  color: var(--ink);
+  background: var(--badge);
+}
 #play .credit {
   animation: showIn 0.55s 0.42s both;
 }
 #play .credit h2 {
-  font-size: clamp(24px, 6vmin, 58px);
+  font-size: clamp(22px, min(5.5vmin, 4.5vw), 52px);
+  text-wrap: balance;
   margin: 0.35em 0;
 }
 #play .artist {

@@ -11,6 +11,7 @@ export const groups = {
     orientation: ["Lock orientation in fullscreen", false],
   },
   Display: {
+    screenSize: ["Screen size", 100, 50, 100, 5, "%"],
     skin: ["Note style", "Glass", ["Glass", "Solid"]],
     effects: ["Hit effects", "Standard", ["Standard", "Subtle", "Off"]],
     brightness: ["Background brightness", 80, 50, 100, 10, "%"],
@@ -71,4 +72,9 @@ export function recordLane(run, id, x, t) {
   const lane = laneIndex(x);
   const last = run.hands.get(id);
   if (!last || laneIndex(last.x) !== lane) run.pulses[lane] = t;
+}
+
+// The judgment line occupies 92% of the visible canvas, centered in its frame.
+export function touchLane(clientX, rect) {
+  return 6 + (12 * ((clientX - rect.left) / rect.width - 0.5)) / 0.92;
 }

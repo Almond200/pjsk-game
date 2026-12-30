@@ -5,6 +5,8 @@ for pairs. There is one original 25-second exercise with a 120 BPM pulse.
 Choose Ready to browse the playable catalog. Start show loads the selected SUS chart over the network. Playback uses a synthesized pulse with a count-in and a stronger beat at measure starts. Tempo changes follow the chart. In Settings → Audio, choose Pulse or Click under Beat sound, or set Beat volume to zero. The blue language icon changes titles
 and title sorting. Search accepts either title or the Japanese reading.
 
+In Settings → Display, adjust Screen size from 50% to 100% in 5% steps. The preview updates as you drag. The border surrounds gameplay only. Menus and results stay full size.
+
 ## Input and judgment
 
 The [community guide, illustrated notes and player comments](https://pjsekai.com/?c838d13f6d)
@@ -46,7 +48,7 @@ and traces 0.1, gold traces 0.2. Multiply by weight, judgment (100%, 70%,
 50%, 0%, 0%) and 1% per prior 100 combo up to 10%, then round down.
 Only Perfect and Great continue a combo.
 
-Life starts at 1,000 and caps at 2,000. Bad costs 50. Miss costs 80 or
+Life starts at 1,000 and caps at 2,000. The bar stays full at or above 1,000 while the counter shows all extra life. Bad costs 50. Miss costs 80 or
 40 for hold checkpoints and ordinary traces. The exercise explicitly awards
 200 life for Perfect or Great on its gold tap in addition to any team heal.
 At zero, practice continues without healing. Life and score reset on retry.

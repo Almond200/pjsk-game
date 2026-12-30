@@ -214,7 +214,8 @@ small {
   top: 0;
   left: 0;
   border-radius: 0.92rem 0 0.92rem 0;
-  background: var(--accent);
+  background: var(--badge);
+  color: var(--ink);
   padding: 0.15rem 0.65rem;
   font-size: 1.5rem;
   font-weight: 800;
@@ -343,32 +344,40 @@ small .lucide-heart {
   color: var(--accent);
 }
 .diff [aria-pressed="true"] b {
-  background: var(--accent);
-  color: white;
+  background: var(--badge);
+  color: var(--ink);
+}
+[data-level],
+[data-diff] {
+  --ink: #111831;
+  --badge: var(--accent);
 }
 [data-level="0"],
 [data-diff="0"] {
-  --accent: #639d88;
+  --accent: #39d58a;
 }
 [data-level="1"],
 [data-diff="1"] {
-  --accent: #5994bd;
+  --accent: #47c5ff;
 }
 [data-level="2"],
 [data-diff="2"] {
-  --accent: #c59452;
+  --accent: #ffc73e;
 }
 [data-level="3"],
 [data-diff="3"] {
-  --accent: var(--pink);
+  --accent: #ff5276;
 }
 [data-level="4"],
 [data-diff="4"] {
-  --accent: #9773c2;
+  --accent: #c64cff;
+  --badge: #9524d2;
+  --ink: white;
 }
 [data-level="5"],
 [data-diff="5"] {
-  --accent: #6c98a1;
+  --accent: #ffb4e9;
+  --badge: linear-gradient(115deg, #ffb6e2, #d8baff 47%, #9be8ff);
 }
 #choose {
   width: 19rem;

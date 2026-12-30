@@ -6,6 +6,7 @@ import {
   prepareChart,
   travelTime,
   laneIndex,
+  touchLane,
 } from "./src/game/options.js";
 import { waveform } from "./src/game/sound.js";
 const note = { kind: "tap", x: 3, t: 500, width: 2 };
@@ -113,5 +114,18 @@ test("all sounds have bounded samples and decay to silence", () => {
     assert.ok(a.every((v) => Math.abs(v) < 1));
     assert.ok(a.some((v) => Math.abs(v) > 0.06));
     assert.ok(Math.abs(a.at(-1)) < 0.001);
+  }
+});
+
+test("screen size keeps all twelve lane centers aligned inside the border", () => {
+  assert.equal(options().screenSize, 100);
+  assert.equal(options({ screenSize: 0 }).screenSize, 100);
+  for (const percent of [50, 75, 100]) {
+    const width = (960 * options({ screenSize: percent }).screenSize) / 100;
+    const rect = { width, left: (960 - width) / 2 };
+    for (let lane = 0; lane < 12; lane++) {
+      const x = rect.left + width * (0.04 + (0.92 * (lane + 0.5)) / 12);
+      assert.equal(laneIndex(touchLane(x, rect)), lane);
+    }
   }
 });

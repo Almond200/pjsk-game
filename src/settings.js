@@ -1,4 +1,4 @@
-import { options, groups, prepareChart } from "./game/options.js";
+import { options, groups, prepareChart, touchLane } from "./game/options.js";
 import { sound } from "./game/sound.js";
 import { Run } from "./game/engine.js";
 import { draw } from "./game/stage.js";
@@ -47,6 +47,7 @@ export function setupOptions(prefs) {
     })),
   };
   function resetPreview() {
+    canvas.style.transform = `scale(${settings.screenSize / 100})`;
     run = new Run(prepareChart(chart, settings));
     run.onHit = (kind) => sound.play(kind, settings);
     start = performance.now();
@@ -92,7 +93,7 @@ export function setupOptions(prefs) {
         action,
         e.pointerId,
         t,
-        6 + (12 * ((e.clientX - rect.left) / rect.width - 0.5)) / 0.92,
+        touchLane(e.clientX, rect),
         e.clientX,
         e.clientY,
       );
@@ -146,6 +147,8 @@ export function setupOptions(prefs) {
       input.closest(".optRow").querySelector("output").textContent =
         format(key);
     if (key === "mirror") resetPreview();
+    if (key === "screenSize")
+      canvas.style.transform = `scale(${settings.screenSize / 100})`;
     if (key === "haptic" && settings.haptic) navigator.vibrate?.(8);
     save();
   };

@@ -68,6 +68,7 @@ test("slide width, half-beat checks, mirrored flicks and trace guides", () => {
   assert.equal(run.notes.filter((n) => n.kind === "tick").length, 8);
   assert.equal(run.notes.find((n) => n.t === 3500).width, 4);
   const flick = run.notes.find((n) => n.kind === "flick");
+  assert.equal(flick.tail, true);
   assert.deepEqual([flick.x, flick.dir], [5, 1]);
   assert.equal(run.notes.length, 11);
   assert.equal(run.notes.at(-1).kind, "trace");
