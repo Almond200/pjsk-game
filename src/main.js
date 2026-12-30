@@ -1,0 +1,262 @@
+import "@fontsource-variable/nunito";
+import "@fontsource/barlow-condensed/latin-900.css";
+import "@fontsource/pacifico/latin-400.css";
+import "./style.css";
+import {
+  createIcons,
+  AudioLines,
+  Maximize,
+  CircleHelp,
+  Search,
+  ArrowDownUp,
+  LayoutGrid,
+  List,
+  Heart,
+  Music,
+  Guitar,
+  Cloud,
+  Star,
+  LockKeyhole,
+  Shuffle,
+  ChevronRight,
+  Clock3,
+  AudioWaveform,
+  UserRound,
+} from "lucide";
+import { browse, difficulties } from "./catalog";
+const icons = {
+  AudioLines,
+  Maximize,
+  CircleHelp,
+  Search,
+  ArrowDownUp,
+  LayoutGrid,
+  List,
+  Heart,
+  Music,
+  Guitar,
+  Cloud,
+  Star,
+  LockKeyhole,
+  Shuffle,
+  ChevronRight,
+  Clock3,
+  AudioWaveform,
+  UserRound,
+};
+const icon = (name) => `<i data-lucide="${name}"></i>`;
+const $ = (s) => document.querySelector(s);
+const grid = $("#songs"),
+  phone = $("aside"),
+  input = $("input");
+const state = {
+  category: "All",
+  difficulty: 3,
+  query: "",
+  sort: 0,
+  favorites: new Set(JSON.parse(localStorage.favorites || "[]")),
+};
+let catalog = [],
+  visible = [],
+  song,
+  list = false,
+  review = false;
+const categories = {
+  All: "music",
+  Saved: "heart",
+  VS: "audio-lines",
+  Leo: "guitar",
+  MMJ: "star",
+  VBS: "audio-waveform",
+  WxS: "cloud",
+  N25: "clock-3",
+  Other: "layout-grid",
+};
+const tags = {
+  VS: "vocaloid",
+  Leo: "light_music_club",
+  MMJ: "idol",
+  VBS: "street",
+  WxS: "theme_park",
+  N25: "school_refusal",
+  Other: "other",
+};
+const palette =
+  "387ef7 f077a6 8860da 15b5b3 f39139 d64462 5363c8 ae67e4 419dc8".split(" ");
+const canSelect = (s) => s?.selectable && s.levels[state.difficulty];
+const escapeText = (str) =>
+  str.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+function jacket(s) {
+  const length = Array.from(s.title).reduce(
+    (n, c) => n + (c.charCodeAt(0) > 255 ? 1 : 0.53),
+    0,
+  );
+  const size = Math.min(
+    24,
+    Math.sqrt(2800 / length),
+    81 /
+      Math.max(
+        ...s.title
+          .split(/[^a-zA-Z0-9-]/)
+          .map((word) => Math.min(10, word.length) * 0.57),
+      ),
+  );
+  return `<div lang="ja" class="cover" style="background:#${palette[(s.id - 1) % palette.length]}"><strong style="font-size:${size}cqi">${escapeText(s.title)}</strong></div>`;
+}
+function render(reset = false) {
+  visible = browse(catalog, {
+    ...state,
+    category: tags[state.category] || state.category,
+  });
+  if (!visible.includes(song)) song = visible[0];
+  $("h1").dataset.count = visible.length + " SONGS";
+  document.body.dataset.diff = state.difficulty;
+  $("nav").innerHTML = Object.entries(categories)
+    .map(
+      ([name, image]) =>
+        `<button aria-pressed="${name === state.category}">${icon(image)}${name}</button>`,
+    )
+    .join("");
+  $("#layout").innerHTML = list
+    ? icon("layout-grid") + "Grid"
+    : icon("list") + "List";
+  grid.classList.toggle("list", list);
+  grid.innerHTML =
+    visible
+      .map(
+        (s, i) => `<button data-index="${i}" aria-pressed="${s === song}">
+ ${jacket(s)}<b>${s.levels[state.difficulty] || "–"}</b>
+ ${list ? "<span>" + escapeText(s.artist) + "</span>" : ""}
+ <small>${state.favorites.has(s.id) ? icon("heart") : ""}${s.selectable ? "" : icon("lock-keyhole")}</small></button>`,
+      )
+      .join("") || "<p>No matches. Try another search or filter.</p>";
+  if (reset) grid.scrollTop = 0;
+  $("section").hidden = review;
+  $("article").hidden = !review;
+  details();
+}
+function details() {
+  if (!song) phone.innerHTML = "<p>No song selected</p>";
+  else {
+    const saved = state.favorites.has(song.id);
+    const d = state.difficulty;
+    phone.innerHTML = `<div class="hero">${jacket(song)}</div>
+ <div class="meta"><div><h2>${escapeText(song.title)}</h2>${escapeText(song.artist)}</div>
+ <button id="save" aria-pressed="${saved}" aria-label="Favorite">${icon("heart")}</button></div>
+ <div class="stats">${icon("music")} JP &nbsp; / &nbsp; ${Object.keys(tags)
+   .filter((t) => song.tags.includes(tags[t]))
+   .join(" • ")}</div>
+ <div class="diff">${difficulties.map((name, i) => `<button data-level="${i}" aria-pressed="${i === d}" ${review || !song.levels[i] ? "disabled" : ""}><b>${song.levels[i] || "–"}</b>${name}</button>`).join("")}</div>
+ <footer>${review ? "<strong>Lineup preview</strong>" : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? "Select " + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
+  }
+  createIcons({ icons });
+}
+function focusSong(next) {
+  if (!next) return;
+  song = next;
+  grid
+    .querySelector("[aria-pressed=true]")
+    ?.setAttribute("aria-pressed", false);
+  const tile = grid.children[visible.indexOf(song)];
+  tile.setAttribute("aria-pressed", true);
+  tile.scrollIntoView({ block: "nearest" });
+  details();
+}
+grid.onclick = (e) =>
+  focusSong(visible[e.target.closest("button")?.dataset.index]);
+$("nav").onclick = (e) => {
+  const button = e.target.closest("button");
+  if (button) {
+    state.category = button.textContent;
+    render(true);
+  }
+};
+input.oninput = () => {
+  state.query = input.value;
+  render(true);
+};
+$("select").onchange = (e) => {
+  state.sort = e.target.selectedIndex;
+  render(true);
+};
+$("#layout").onclick = () => {
+  list = !list;
+  render();
+  focusSong(song);
+};
+function level(i) {
+  state.difficulty = i;
+  render();
+  focusSong(song);
+}
+phone.onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled || (review && b.id !== "save")) return;
+  if (b.dataset.level) level(+b.dataset.level);
+  if (b.id === "random")
+    focusSong(
+      visible[
+        (visible.indexOf(song) +
+          1 +
+          Math.floor(Math.random() * (visible.length - 1))) %
+          visible.length
+      ],
+    );
+  if (b.id === "save") {
+    const f = state.favorites;
+    if (f.has(song.id)) f.delete(song.id);
+    else f.add(song.id);
+    localStorage.favorites = JSON.stringify([...f]);
+    if (review) details();
+    else render();
+  }
+  if (b.id === "choose" && canSelect(song)) {
+    review = true;
+    history.pushState(
+      { song: song.id, difficulty: state.difficulty },
+      "",
+      "#team",
+    );
+    render();
+  }
+};
+$("#slots").innerHTML = Array.from(
+  { length: 5 },
+  (_, i) => `<div>${icon("user-round")}0${i + 1}</div>`,
+).join("");
+$("#back").onclick = () => history.back();
+window.onpopstate = () => {
+  review =
+    location.hash === "#team" &&
+    canSelect(song) &&
+    history.state?.song === song.id;
+  render();
+  focusSong(song);
+};
+$("#full").onclick = () =>
+  document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen();
+$("#help").onclick = () => $("dialog").showModal();
+window.onkeydown = (e) => {
+  if (e.target.matches("input,select") || $("dialog").open) return;
+  if (review) {
+    if (e.key === "Escape") history.back();
+    return;
+  }
+  if (/^[1-6]$/.test(e.key)) level(+e.key - 1);
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight")
+    focusSong(
+      visible[visible.indexOf(song) + (e.key === "ArrowLeft" ? -1 : 1)],
+    );
+};
+fetch("/api/songs")
+  .then((r) => r.json())
+  .then((data) => {
+    catalog = data.songs.map((s) => ({ ...s, selectable: data.allowPreview }));
+    render();
+  })
+  .catch((error) => {
+    console.error(error);
+    grid.textContent = "Could not load songs. Refresh to retry.";
+  });

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Pulse • Song Select</title>
+  </head>
+  <body>
+    <header>
+      <h1><i data-lucide="audio-lines"></i>SONG <em>SELECT</em></h1>
+      <button id="full" aria-label="Toggle fullscreen">
+        <i data-lucide="maximize"></i>
+      </button>
+      <button id="help" aria-label="Controls">
+        <i data-lucide="circle-help"></i>
+      </button>
+    </header>
+    <main>
+      <section>
+        <div class="tools">
+          <label
+            ><i data-lucide="search"></i
+            ><input
+              type="search"
+              placeholder="Search by song title or artist"
+              aria-label="Search by song title or artist"
+          /></label>
+          <button id="layout"></button>
+          <label class="sort"
+            ><i data-lucide="arrow-down-up"></i
+            ><select aria-label="Sort songs">
+              <option>Default</option>
+              <option>Title</option>
+              <option>Artist</option>
+              <option>Level ↑</option>
+              <option>Level ↓</option>
+            </select></label
+          >
+        </div>
+        <div class="library">
+          <nav></nav>
+          <div id="songs" tabindex="0" aria-label="Songs"></div>
+        </div>
+      </section>
+      <article hidden>
+        <button id="back">← Song select</button>
+        <h2>Team preview</h2>
+        <div id="slots"></div>
+        <p>Team editing and gameplay are coming later.</p>
+      </article>
+      <aside></aside>
+    </main>
+    <dialog>
+      <form method="dialog"><button>Close</button></form>
+      <h2>Controls</h2>
+      Scroll to browse. Tap a cover to inspect it, even if locked. Use the heart
+      to save favorites on this device. Choose a difficulty and press Select to
+      review your lineup.
+      <p>← → Songs • 1–6 Difficulty • Esc Back</p>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
