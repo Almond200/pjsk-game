@@ -10,6 +10,33 @@ const mint = "#6fe0be",
   pink = "#ff90b4",
   ice = "#e2eaff",
   amber = "#ffcf77";
+// Anchor samples to the chart so clipping a moving ribbon never shifts
+// its vertices. Include every turn, even when two bends are only ms apart.
+export function ribbonTimes(n, start, end) {
+  if (!n.path && (n.to == null || n.to === n.x)) return [start, end];
+  const times = [start];
+  const path = n.path ?? [n, { t: n.end }];
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1].t,
+      b = path[i].t;
+    if (a >= end) break;
+    if (b <= start || b <= a) continue;
+    const steps = Math.max(path[i - 1].curve ? 8 : 1, Math.ceil((b - a) / 32));
+    const step = (b - a) / steps;
+    for (
+      let j = Math.max(1, Math.floor((start - a) / step) + 1);
+      j < steps;
+      j++
+    ) {
+      const t = a + j * step;
+      if (t >= end) break;
+      times.push(t);
+    }
+    if (b < end) times.push(b);
+  }
+  times.push(end);
+  return times;
+}
 export function draw(ctx, run, time, settings, preview = false) {
   const travel = travelTime(settings);
   const full = settings.effects === "Standard" && !settings.lightweight;
@@ -122,15 +149,8 @@ export function draw(ctx, run, time, settings, preview = false) {
     const width = widthAt(n, a);
     const edge = (t, side) =>
       point(position(n, t) + (side * widthAt(n, t)) / 2, t - time);
-    // Project intermediate points too so slide markers stay on the ribbon.
-    const segments =
-      n.path || (n.to != null && n.to !== n.x)
-        ? Math.max(1, Math.ceil((b - a) / 65))
-        : 1;
-    const side = (sign) =>
-      Array.from({ length: segments + 1 }, (_, i) =>
-        edge(a + ((b - a) * i) / segments, sign),
-      );
+    const times = ribbonTimes(n, a, b);
+    const side = (sign) => times.map((t) => edge(t, sign));
     const left = side(-1),
       right = side(1);
     if (n.guide) {

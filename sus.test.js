@@ -88,3 +88,14 @@ test("pulse counts in, accents bar starts and follows tempo changes", () => {
     [2500, 4500, 8500],
   );
 });
+
+test("Intense Voice shares one tile while keeping the separate Append release", async () => {
+  const { resolvePage } = await import("./src/routes.js");
+  const entries = library(songs);
+  const s = entries.find((s) => s.id === 131);
+  assert.equal(entries.filter((x) => x.title === s.title).length, 1);
+  assert.equal(s.levels[5], "36");
+  assert.equal(chartPath(s, 5), "jp/388/append.sus");
+  assert.equal(chartPath(s, 4), "jp/131/master.sus");
+  assert.equal(resolvePage("/songs/388/append", entries).song, s);
+});

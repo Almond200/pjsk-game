@@ -14,9 +14,24 @@
 #play .playfield {
   position: absolute;
   inset: 0;
+  container-type: inline-size;
   transform: scale(var(--screen-scale, 1));
   background: #121626;
   overflow: hidden;
+}
+#play.fixed-aspect .playfield {
+  margin: auto;
+  width: min(100vw, 177.77778dvh);
+  height: min(100dvh, 56.25vw);
+}
+#play .sheet.countdown {
+  background: #080b1444;
+  color: white;
+  font-size: 20vmin;
+  font-weight: 900;
+  text-shadow:
+    0 0 0.22em #6fe0be,
+    0 0.04em 0 #344563;
 }
 #play canvas {
   width: 100%;
@@ -32,7 +47,7 @@
   right: 4%;
   display: flex;
   align-items: center;
-  gap: 3vw;
+  gap: 3cqw;
   font-variant-numeric: tabular-nums;
   color: #b4c7e6;
   pointer-events: none;
@@ -55,7 +70,7 @@
 }
 #play meter {
   display: block;
-  width: 20vw;
+  width: 20cqw;
   height: 10px;
 }
 #play progress {

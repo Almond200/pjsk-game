@@ -12,7 +12,7 @@ export const groups = {
   },
   Display: {
     screenSize: ["Screen size", 100, 50, 100, 5, "%"],
-    keepMotion: ["Keep scroll speed when resizing", false],
+    fixedAspect: ["Fix aspect ratio (16:9)", false],
     details: ["Early / Late / Wrong flick direction", true],
     skin: ["Note style", "Glass", ["Glass", "Solid"]],
     effects: ["Hit effects", "Standard", ["Standard", "Subtle", "Off"]],
@@ -54,11 +54,8 @@ export function options(saved = {}) {
     }
   return result;
 }
-// Resizing scales the projected lane in CSS. Scaling the approach time by the
-// same fraction keeps the velocity at each lane position constant in pixels/s.
-export function travelTime({ speed, screenSize, keepMotion }) {
-  const fullSizeMs = 1550 * Math.pow(0.78, speed - 8);
-  return keepMotion ? fullSizeMs * (screenSize / 100) : fullSizeMs;
+export function travelTime({ speed }) {
+  return 1550 * Math.pow(0.78, speed - 8);
 }
 export function prepareChart(chart, settings) {
   if (!settings.mirror) return chart;

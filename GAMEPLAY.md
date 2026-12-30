@@ -8,7 +8,7 @@ In Settings → Display, adjust Screen size from 50% to 100% in 5% steps. The pr
 
 In Settings → Play, use a preset or adjust Note speed by 0.10 per button tap. The slider allows 0.01 steps. Lane travel shows the time from the top of the lane to the judgment line before any lane cover is applied.
 
-By default, resizing keeps lane travel time fixed. A smaller lane makes notes move fewer pixels per second. Turn on Settings → Display → Keep scroll speed when resizing to keep the same motion on your display. At 75% size, this gives you 75% of the usual approach time. Beat timing and judgment windows stay the same.
+Enable Fix aspect ratio in Display to center a 16:9 playfield with borders. With it off, gameplay fills the screen. Screen size scales either layout. Neither setting changes approach time. Resume counts down for three seconds while the chart stays paused.
 
 ## Input and judgment
 

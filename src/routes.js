@@ -11,7 +11,10 @@ export function resolvePage(path, catalog) {
   );
   if (!match) return { page: "songs" };
   const [, page, id, name] = match;
-  const song = catalog.find((s) => s.id === Number(id));
+  const song = catalog.find(
+    (s) =>
+      s.id === Number(id) || (name === "append" && s.appendId === Number(id)),
+  );
   const difficulty = difficulties.findIndex((d) => d.toLowerCase() === name);
   if (!song?.levels[difficulty]) return { page: "songs" };
   return { page: song.selectable ? page : "songs", song, difficulty };

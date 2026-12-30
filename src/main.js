@@ -1,5 +1,5 @@
 import { navigation, pathFor, resolvePage } from "./routes.js";
-import { library, chartPath, downloadChart } from "./library.js";
+import { library, chartPath, downloadChart, releaseId } from "./library.js";
 import { sound } from "./game/sound.js";
 import { setupOptions } from "./settings.js";
 import { defaultTeam, skills } from "./game/team.js";
@@ -122,7 +122,7 @@ function jacket(s) {
 const charts = new Map();
 const currentChart = () => song && playable(song, state.difficulty);
 function playable(s, i) {
-  return charts.has(chartKey(s.id, i)) || !!chartPath(s, i);
+  return charts.has(chartKey(releaseId(s, i), i)) || !!chartPath(s, i);
 }
 function syncDifficulty() {
   if (!song) return;
@@ -284,7 +284,8 @@ function openPage(url) {
     return;
   }
   const saved =
-    route.page === "results" && lastResult(chartKey(song.id, state.difficulty));
+    route.page === "results" &&
+    lastResult(chartKey(releaseId(song, state.difficulty), state.difficulty));
   if (!currentChart() || (route.page === "results" && !saved)) {
     router.write(path("team"), true);
     if (!saved && route.page === "results")
@@ -300,7 +301,7 @@ async function launch(direct = false, saved = null, replay = false) {
   if (!direct) sound.unlock();
   b.disabled = true;
   b.textContent = "Loading…";
-  const key = chartKey(song.id, state.difficulty);
+  const key = chartKey(releaseId(song, state.difficulty), state.difficulty);
   let chart = charts.get(key);
   try {
     if (!saved) chart ??= await downloadChart(song, state.difficulty);
@@ -451,6 +452,10 @@ request
       original: s.title,
       selectable: data.allowPreview,
     }));
+    for (const s of catalog) {
+      if (s.appendId && state.favorites.delete(s.appendId))
+        state.favorites.add(s.id);
+    }
     try {
       for (const entry of await chartStore())
         charts.set(entry.key, entry.chart);

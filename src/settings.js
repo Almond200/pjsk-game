@@ -52,8 +52,12 @@ export function setupOptions(prefs) {
       width: 3,
     })),
   };
-  function resetPreview() {
+  function sizePreview() {
+    canvas.classList.toggle("fixed-aspect", settings.fixedAspect);
     canvas.style.transform = `scale(${settings.screenSize / 100})`;
+  }
+  function resetPreview() {
+    sizePreview();
     run = new Run(prepareChart(chart, settings));
     run.onHit = (kind) => sound.play(kind, settings);
     start = performance.now();
@@ -176,10 +180,9 @@ export function setupOptions(prefs) {
     if (input.type === "range")
       input.closest(".optRow").querySelector("output").textContent =
         format(key);
-    if (["speed", "screenSize", "keepMotion"].includes(key)) updateSpeedInfo();
+    if (["speed", "screenSize"].includes(key)) updateSpeedInfo();
     if (key === "mirror") resetPreview();
-    if (key === "screenSize")
-      canvas.style.transform = `scale(${settings.screenSize / 100})`;
+    if (key === "screenSize" || key === "fixedAspect") sizePreview();
     if (key === "haptic" && settings.haptic) navigator.vibrate?.(8);
     save();
   };

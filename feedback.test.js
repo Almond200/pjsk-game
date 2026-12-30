@@ -132,14 +132,31 @@ test("screen size keeps all twelve lane centers aligned inside the border", () =
   }
 });
 
-test("resizing preserves travel time by default and can preserve pixel speed", () => {
+test("screen size and fixed aspect never change approach time", () => {
   for (const speed of [1, 8, 10.37, 12]) {
     const full = travelTime(options({ speed }));
     for (const screenSize of [50, 75, 100]) {
-      const prefs = options({ speed, screenSize });
-      assert.equal(travelTime(prefs), full);
-      prefs.keepMotion = true;
-      assert.ok(Math.abs(travelTime(prefs) / full - screenSize / 100) < 1e-10);
+      for (const fixedAspect of [true, false]) {
+        const prefs = options({
+          speed,
+          screenSize,
+          fixedAspect,
+          keepMotion: true,
+        });
+        assert.equal(prefs.fixedAspect, fixedAspect);
+        assert.equal(travelTime(prefs), full);
+        assert.ok(!("keepMotion" in prefs));
+      }
     }
   }
+});
+
+test("hold bends stay anchored between frames even for rapid reversals", async () => {
+  const { ribbonTimes } = await import("./src/game/stage.js");
+  const path = [{ t: 0, curve: 1 }, { t: 103 }, { t: 115 }, { t: 315 }];
+  const first = ribbonTimes({ path }, 25, 235);
+  const next = ribbonTimes({ path }, 41, 251);
+  assert.ok(first.includes(103) && first.includes(115));
+  const shared = (t) => t > 41 && t < 235;
+  assert.deepEqual(first.filter(shared), next.filter(shared));
 });

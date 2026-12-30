@@ -23,6 +23,7 @@ export function play(original, show) {
   const endTime = chart ? chart.duration + 1500 : 1;
   const root = document.createElement("div");
   root.id = "play";
+  root.classList.toggle("fixed-aspect", settings.fixedAspect);
   root.style.setProperty("--screen-scale", settings.screenSize / 100);
   root.innerHTML = `<div class="playfield"><canvas aria-label="Touch rhythm lanes"></canvas>
  <div class="hud"><div>Score <b id="points"></b></div><span id="skill"></span><div>Life <b id="life"></b><meter aria-label="Life" min="0" max="1000" value="1000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
@@ -106,7 +107,7 @@ export function play(original, show) {
     introTimer = setTimeout(begin, 2350);
   }
   function pause() {
-    if (!active && !sheet.classList.contains("intro")) return;
+    if (!active && !sheet.matches(".intro, .countdown")) return;
     stop();
     sheet.className = "sheet";
     sheet.hidden = false;
@@ -114,7 +115,20 @@ export function play(original, show) {
       '<div><h2>Paused</h2><p>Touch a held lane again when you resume.</p><div class="actions"><button>Exit</button><button id="restart">Retry</button><button id="resume">Resume</button></div></div>';
     find(".actions button").onclick = show.exit;
     find("#restart").onclick = intro;
-    find("#resume").onclick = begin;
+    find("#resume").onclick = countdown;
+  }
+  function countdown() {
+    sound.unlock();
+    sheet.className = "sheet countdown";
+    sheet.innerHTML = '<strong role="status"></strong>';
+    const label = sheet.firstElementChild;
+    draw(ctx, run, elapsed - settings.offset, settings);
+    function count(value) {
+      if (!value) return begin();
+      label.textContent = value;
+      introTimer = setTimeout(() => count(value - 1), 1000);
+    }
+    count(3);
   }
   function outcome(data = run, total = run.notes.length) {
     return !data.life
@@ -268,7 +282,8 @@ export function play(original, show) {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key === "Escape") active ? pause() : show.exit();
+      if (e.key === "Escape")
+        active || sheet.classList.contains("countdown") ? pause() : show.exit();
     },
     opts,
   );
