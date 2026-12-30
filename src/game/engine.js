@@ -120,10 +120,9 @@ export class Run {
     n.done = true;
     this.counts[g]++;
     const bonus = 1 + Math.min(10, Math.floor(this.combo / 100)) * 0.01;
-    this.score += Math.floor(
-      this.base * hit.multiplier * weight(n) * [1, 0.7, 0.5, 0, 0][g] * bonus +
-        1e-8,
-    );
+    const points =
+      this.base * hit.multiplier * weight(n) * [1, 0.7, 0.5, 0, 0][g] * bonus;
+    this.score += Math.floor(points * (this.life === 0 ? 0.7 : 1) + 1e-8);
     this.combo = g < 2 ? this.combo + 1 : 0;
     this.best = Math.max(this.best, this.combo);
     if (this.combo) this.lastComboTime = t;

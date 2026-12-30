@@ -49,7 +49,11 @@ Only Perfect and Great continue a combo.
 
 Life starts at 1,000 and caps at 2,000. The bar stays full at or above 1,000 while the counter shows all extra life. Bad costs 50. Miss costs 80 or
 40 for hold checkpoints and ordinary traces.
-At zero life, practice continues. Healer and Perfect healer stop immediately, including their score bonuses. Later healer activations and encores are skipped. Life and score reset on retry.
+At zero life, play continues with [70% of normal points per subsequent judgment](https://pjsekai.com/?c838d13f6d#g0af5d5c).
+Previously earned points stay intact. Healing cannot revive you. The game
+keeps healer score boosts active through their normal windows and encores,
+including the Perfect-only condition for Perfect healer. The 70% multiplier
+applies after bonuses and before rounding. Life and score reset on retry.
 
 ## Structure
 

@@ -93,26 +93,43 @@ test("reject entire invalid or duplicate batch", async () => {
   }
 });
 
-for (const key of ["heal", "recovery"]) {
-  test(key + " stops on a lethal miss and skips later activations and encore", () => {
-    const r = playWith(key);
+// Three taps at 1,000 base points each.
+const scoreRun = (key) =>
+  new Run({ ...chart, level: 5, power: 750 }, Array(5).fill(key));
+
+test("zero life reduces only subsequent points and retry starts fresh", () => {
+  const r = scoreRun("off");
+  r.life = 80;
+  hit(r, 2500);
+  r.advance(3200);
+  assert.equal(r.life, 0);
+  assert.equal(r.score, 1000);
+  hit(r, 32500);
+  assert.equal(r.score, 1700);
+  const retry = scoreRun("off");
+  hit(retry, 2500);
+  assert.equal(retry.score, 1000);
+  assert.equal(retry.life, 1000);
+});
+
+for (const [key, perfect, great] of [
+  ["heal", 1400, 980],
+  ["recovery", 1260, 490],
+]) {
+  test(key + " keeps score boosts through zero life and encore without revival", () => {
+    const r = scoreRun(key);
     r.advance(2300);
     assert.ok(r.life > 1000);
     r.life = 80;
     r.advance(2650);
     assert.equal(r.life, 0);
-    assert.equal(r.skill, null);
-
-    const baseline = playWith("off");
-    baseline.life = 80;
-    for (const run of [r, baseline]) {
-      hit(run, 3000);
-      run.advance(run.events.at(-1).t);
-      assert.equal(run.next, 6);
-      hit(run, 32500);
-    }
+    hit(r, 3060);
+    assert.equal(r.score, great);
+    r.advance(r.events.at(-1).t);
+    assert.equal(r.next, 6);
+    assert.equal(r.skill.encore, true);
+    hit(r, 32500);
     assert.equal(r.life, 0);
-    assert.equal(r.skill, null);
-    assert.equal(r.score, baseline.score);
+    assert.equal(r.score, great + perfect);
   });
 }
