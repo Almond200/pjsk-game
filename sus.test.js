@@ -8,6 +8,7 @@ import { prepareChart } from "./src/game/options.js";
 
 test("regional catalog has unique launch paths and save IDs", () => {
   const entries = library(songs);
+  assert.ok(entries.every((s) => ![241, 290].includes(s.id)));
   assert.equal(new Set(entries.map((s) => s.id)).size, entries.length);
   const paths = entries
     .flatMap((s) => s.levels.map((_, i) => chartPath(s, i)))

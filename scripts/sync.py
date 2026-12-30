@@ -23,9 +23,14 @@ fallback = json.loads(Path(__file__).with_name('english-fallback.json').read_tex
 url = base.replace('master-db-diff', 'master-db-en-diff') + 'musics.json'
 with urllib.request.urlopen(url, timeout=30) as response:
     english = {item['id']: item['title'] for item in json.load(response)}
+# Retired July 9, 2024. Historical entries remain in JP master data.
+# https://x.com/pj_sekai/status/1809189727536595055
+retired_ids = {241, 290}
 songs = []
 for song in load('musics'):
     i = song['id']
+    if i in retired_ids:
+        continue
     assert levels[i] and 'all' in tags[i]
     songs.append(dict(id=i,title=song['title'],english=english.get(i) or fallback.get(str(i),song['title']),unofficial=i not in english,reading=song['pronunciation'],
                       artist=artists[song['creatorArtistId']],tags=tags[i],
