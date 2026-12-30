@@ -486,3 +486,32 @@ dialog button {
 input::placeholder {
   color: #b4bac7;
 }
+dialog {
+  width: min(90vw, 380px);
+  font-size: 16px;
+  padding: 22px;
+}
+dialog h2 {
+  font-size: 24px;
+  margin: 8px 0 20px;
+}
+dialog button {
+  min-height: 44px;
+}
+dialog button[value] {
+  float: none;
+  width: 100%;
+  margin-top: 8px;
+}
+dialog button[aria-pressed="true"] {
+  background: #b1c8e0;
+  color: #17191f;
+}
+dialog::backdrop {
+  background: #090b16aa;
+}
+dialog p {
+  font-weight: 600;
+  color: #bdc6df;
+  font-size: 14px;
+}

@@ -11,8 +11,8 @@
       <button id="full" aria-label="Toggle fullscreen">
         <i data-lucide="maximize"></i>
       </button>
-      <button id="help" aria-label="Controls">
-        <i data-lucide="circle-help"></i>
+      <button id="language" aria-label="Song title language">
+        <i data-lucide="languages"></i>
       </button>
     </header>
     <main>
@@ -46,17 +46,18 @@
         <button id="back">← Back</button>
         <h2>Team preview</h2>
         <div id="slots"></div>
-        <p>Team editing and gameplay are coming later.</p>
+        <p>No chart is available for this song yet.</p>
       </article>
       <aside></aside>
     </main>
-    <dialog>
-      <form method="dialog"><button>Close</button></form>
-      <h2>Controls</h2>
-      Scroll to browse. Tap a cover to inspect it, even if locked. Use the heart
-      to save favorites on this device. Choose a difficulty and press Select to
-      review your lineup.
-      <p>← → Songs • 1–6 Difficulty • Esc Back</p>
+    <dialog aria-label="Song titles">
+      <form method="dialog">
+        <button aria-label="Close">×</button>
+        <h2>Song titles</h2>
+        <button value="ja" lang="ja">日本語</button>
+        <button value="en">English</button>
+        <p>Includes unofficial English titles for JP-only songs.</p>
+      </form>
     </dialog>
     <script src="./web/app.js"></script>
   </body>

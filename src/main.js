@@ -1,10 +1,29 @@
+import { play } from "./game/play.js";
+import { testChart } from "./game/practice.js";
+const prefs = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return {};
+  }
+})();
+let language = prefs.titleLanguage === "en" ? "en" : "ja";
+const practice = {
+  id: -1,
+  title: "Test",
+  english: "Test",
+  artist: "Touch practice · 120 BPM",
+  tags: ["other"],
+  reading: "test",
+  levels: [null, null, null, String(testChart.level), null, null],
+};
 import "@fontsource-variable/nunito";
 import "./style.css";
 import {
   createIcons,
   AudioLines,
   Maximize,
-  CircleHelp,
+  Languages,
   Search,
   ArrowDownUp,
   LayoutGrid,
@@ -25,7 +44,7 @@ import { browse, difficulties } from "./catalog";
 const icons = {
   AudioLines,
   Maximize,
-  CircleHelp,
+  Languages,
   Search,
   ArrowDownUp,
   LayoutGrid,
@@ -52,7 +71,7 @@ const state = {
   difficulty: 3,
   query: "",
   sort: 0,
-  favorites: new Set(JSON.parse(localStorage.favorites || "[]")),
+  favorites: new Set(JSON.parse(prefs.favorites || "[]")),
 };
 let catalog = [],
   visible = [],
@@ -99,7 +118,7 @@ function jacket(s) {
           .map((word) => Math.min(10, word.length) * 0.57),
       ),
   );
-  return `<div lang="ja" class="cover" style="background:#${palette[(s.id - 1) % palette.length]}"><strong style="font-size:${size}cqi">${escapeText(s.title)}</strong></div>`;
+  return `<div lang="${language}" class="cover" style="background:#${palette[(Math.abs(s.id) - 1) % palette.length]}"><strong style="font-size:${size}cqi">${escapeText(s.title)}</strong></div>`;
 }
 function render(reset = false) {
   visible = browse(catalog, {
@@ -107,6 +126,7 @@ function render(reset = false) {
     category: tags[state.category] || state.category,
   });
   if (!visible.includes(song)) song = visible[0];
+  if (song?.id === practice.id) state.difficulty = 3;
   document.body.dataset.diff = state.difficulty;
   $("nav").innerHTML = Object.entries(categories)
     .map(
@@ -140,17 +160,23 @@ function details() {
     phone.innerHTML = `<div class="hero">${jacket(song)}</div>
  <div class="meta"><div><h2>${escapeText(song.title)}</h2>${escapeText(song.artist)}</div>
  <button id="save" aria-pressed="${saved}" aria-label="Favorite">${icon("heart")}</button></div>
- <div class="stats">${icon("music")} JP &nbsp; / &nbsp; ${Object.keys(tags)
+ <div class="stats">${icon("music")} ${song.id === practice.id ? "Practice" : language === "en" ? (song.unofficial ? "EN · unofficial" : "EN") : "JP"} &nbsp; / &nbsp; ${Object.keys(
+   tags,
+ )
    .filter((t) => song.tags.includes(tags[t]))
    .join(" • ")}</div>
  <div class="diff">${difficulties.map((name, i) => `<button data-level="${i}" aria-pressed="${i === d}" ${review || !song.levels[i] ? "disabled" : ""}><b>${song.levels[i] || "–"}</b>${name}</button>`).join("")}</div>
- <footer>${review ? "<strong>Lineup preview</strong>" : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? "Select " + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
+ <footer>${review ? "<strong>Lineup preview</strong>" : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? (song.id === practice.id ? "Play " : "Select ") + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
   }
   createIcons({ icons });
 }
 function focusSong(next) {
   if (!next) return;
   song = next;
+  if (song.id === practice.id && state.difficulty !== 3) {
+    level(3);
+    return;
+  }
   grid
     .querySelector("[aria-pressed=true]")
     ?.setAttribute("aria-pressed", false);
@@ -182,6 +208,7 @@ $("#layout").onclick = () => {
   focusSong(song);
 };
 function level(i) {
+  if (!song?.levels[i]) return;
   state.difficulty = i;
   render();
   focusSong(song);
@@ -203,11 +230,15 @@ phone.onclick = (e) => {
     const f = state.favorites;
     if (f.has(song.id)) f.delete(song.id);
     else f.add(song.id);
-    localStorage.favorites = JSON.stringify([...f]);
+    prefs.favorites = JSON.stringify([...f]);
     if (review) details();
     else render();
   }
   if (b.id === "choose" && canSelect(song)) {
+    if (song.id === practice.id) {
+      play(testChart);
+      return;
+    }
     review = true;
     history.pushState(
       { song: song.id, difficulty: state.difficulty },
@@ -230,13 +261,32 @@ window.onpopstate = () => {
   render();
   focusSong(song);
 };
+$("#full").hidden = !document.fullscreenEnabled;
 $("#full").onclick = () =>
   document.fullscreenElement
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen();
-$("#help").onclick = () => $("dialog").showModal();
+function translate() {
+  for (const s of catalog)
+    s.title = language === "en" ? s.english || s.original : s.original;
+  render();
+}
+const dialog = $("dialog");
+$("#language").onclick = () => {
+  dialog.returnValue = "";
+  for (const button of dialog.querySelectorAll("[value]"))
+    button.setAttribute("aria-pressed", button.value === language);
+  dialog.showModal();
+};
+dialog.onclose = () => {
+  if (!["ja", "en"].includes(dialog.returnValue)) return;
+  language = dialog.returnValue;
+  prefs.titleLanguage = language;
+  translate();
+};
 window.onkeydown = (e) => {
-  if (e.target.matches("input,select") || $("dialog").open) return;
+  if ($("#play") || e.target.matches("input,select") || $("dialog").open)
+    return;
   if (review) {
     if (e.key === "Escape") history.back();
     return;
@@ -247,16 +297,21 @@ window.onkeydown = (e) => {
       visible[visible.indexOf(song) + (e.key === "ArrowLeft" ? -1 : 1)],
     );
 };
-const request =
-  import.meta.env.MODE === "pages"
+const request = window.embeddedSongs
+  ? Promise.resolve({ songs: window.embeddedSongs, allowPreview: true })
+  : import.meta.env.MODE === "pages"
     ? fetch("./songs.json")
         .then((r) => r.json())
         .then((songs) => ({ songs, allowPreview: true }))
     : fetch("/api/songs").then((r) => r.json());
 request
   .then((data) => {
-    catalog = data.songs.map((s) => ({ ...s, selectable: data.allowPreview }));
-    render();
+    catalog = [practice, ...data.songs].map((s) => ({
+      ...s,
+      original: s.title,
+      selectable: data.allowPreview,
+    }));
+    translate();
   })
   .catch((error) => {
     console.error(error);

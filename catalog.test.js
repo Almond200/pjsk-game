@@ -40,3 +40,15 @@ test("artist search within favorites", () => {
     [1],
   );
 });
+test("title lookup works in either language independently of display", () => {
+  assert.ok(songs.every((s) => s.english.trim()));
+  const english = songs.map((s) => ({
+    ...s,
+    original: s.title,
+    title: s.english,
+  }));
+  assert.ok(
+    browse(english, { ...state, query: "ロキ" }).some((s) => s.id === 2),
+  );
+  assert.ok(browse(songs, { ...state, query: "ROKI" }).some((s) => s.id === 2));
+});

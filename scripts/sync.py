@@ -19,11 +19,15 @@ for entry in load('musicDifficulties'):
     key = entry['musicDifficulty']
     assert key in order
     levels[entry['musicId']][key] = str(entry['playLevel']) + ('+' if entry.get('isPlus') else '')
+fallback = json.loads(Path(__file__).with_name('english-fallback.json').read_text(encoding='utf8'))
+url = base.replace('master-db-diff', 'master-db-en-diff') + 'musics.json'
+with urllib.request.urlopen(url, timeout=30) as response:
+    english = {item['id']: item['title'] for item in json.load(response)}
 songs = []
 for song in load('musics'):
     i = song['id']
     assert levels[i] and 'all' in tags[i]
-    songs.append(dict(id=i,title=song['title'],reading=song['pronunciation'],
+    songs.append(dict(id=i,title=song['title'],english=english.get(i) or fallback.get(str(i),song['title']),unofficial=i not in english,reading=song['pronunciation'],
                       artist=artists[song['creatorArtistId']],tags=tags[i],
                       levels=[levels[i].get(key) for key in order]))
 assert len(songs)==len(set(s['id'] for s in songs))>0

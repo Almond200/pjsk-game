@@ -1,0 +1,110 @@
+#play {
+  position: fixed;
+  inset: 0;
+  background: #121626;
+  z-index: 5;
+  font:
+    700 clamp(14px, 2.5vmin, 24px) "Nunito Variable",
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+#play canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#play .hud {
+  position: absolute;
+  top: 2%;
+  left: 4%;
+  right: 4%;
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  font-variant-numeric: tabular-nums;
+  color: #b4c7e6;
+  pointer-events: none;
+}
+#play .hud b {
+  display: block;
+  color: white;
+  font-size: 1.38em;
+}
+#play .hud div:first-child {
+  margin-right: auto;
+}
+#play button {
+  min-width: 44px;
+  min-height: 44px;
+  background: #303956;
+  padding: 0 0.9em;
+  border-radius: 14px;
+  pointer-events: auto;
+}
+#play meter {
+  display: block;
+  width: 20vw;
+  height: 10px;
+}
+#play progress {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  accent-color: #8ad1d2;
+  pointer-events: none;
+}
+#play .sheet {
+  position: absolute;
+  inset: 0;
+  background: #0d1124aa;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 12px;
+}
+#play .sheet > div {
+  width: min(94vw, 480px);
+  padding: 1.3em;
+  background: #202639;
+  border-radius: 22px;
+  border: 1px solid #434e70;
+  font-size: clamp(14px, 2.55vmin, 18px);
+}
+#play h2 {
+  font-size: 1.6em;
+}
+#play .sheet p {
+  color: #ced5ea;
+  line-height: 1.5;
+}
+#play .actions,
+#play .result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em;
+}
+#play .actions {
+  margin-top: 1em;
+}
+#play #restart {
+  background: #a7e5d4;
+  color: #162539;
+}
+#play .result {
+  border-top: 1px solid #ffffff20;
+  padding: 0.35em;
+}
+#play button {
+  touch-action: manipulation;
+}
+#play .pause-icon {
+  width: 13px;
+  height: 16px;
+  border-inline: 4px solid currentColor;
+}

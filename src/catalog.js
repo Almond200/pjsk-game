@@ -15,7 +15,13 @@ export function browse(
       (category === "All" ||
         song.tags.includes(category) ||
         (category === "Saved" && favorites.has(song.id))) &&
-      [song.title, song.artist, song.reading].some((value) =>
+      [
+        song.title,
+        song.artist,
+        song.reading,
+        song.original || "",
+        song.english || "",
+      ].some((value) =>
         value.toLowerCase().includes(query.trim().toLowerCase()),
       ),
   );

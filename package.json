@@ -6,7 +6,8 @@
     "start": "node server.js --production",
     "sync": "python3 scripts/sync.py",
     "test": "node --test",
-    "build:pages": "vite build --mode pages"
+    "build:pages": "vite build --mode pages",
+    "build:apps": "npm run build:pages && python3 scripts/apps-script.py"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^6.0.1",
