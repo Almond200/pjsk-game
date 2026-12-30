@@ -1,3 +1,4 @@
+import { recording, startMusic } from "./music.js";
 // Short original transient effects. Pre-render buffers once for instant replay.
 const shapes = {
   beat: [0.19, 285, 152, 0.005, 0.59],
@@ -92,6 +93,33 @@ export function createSound() {
     source.start(ctx.currentTime + delay / 1000);
     return source;
   }
-  return { unlock, prepare, play };
+  async function loadMusic(id, chart) {
+    const track = recording(id, chart);
+    if (!track) return null;
+    unlock();
+    if (!ctx) return null;
+    const base = window.embeddedSongs
+      ? "https://raw.githubusercontent.com/Almond200/pjsk-game/main/"
+      : "./";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(base + track.path, {
+        signal: controller.signal,
+      });
+      if (!response.ok) throw Error("Music unavailable");
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      return { ...track, buffer };
+    } catch (error) {
+      console.warn("Using practice beat", error);
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  function music(track, elapsed, settings) {
+    return startMusic(ctx, track, elapsed, settings);
+  }
+  return { unlock, prepare, play, loadMusic, music };
 }
 export const sound = createSound();

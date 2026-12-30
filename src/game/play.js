@@ -48,6 +48,7 @@ export function play(original, show) {
     frame,
     start,
     elapsed,
+    musicTime,
     active = false;
   function resize() {
     const dpr = settings.lightweight ? 1 : Math.min(devicePixelRatio, 2);
@@ -100,7 +101,7 @@ export function play(original, show) {
     sheet.className = "sheet intro";
     sheet.hidden = false;
     sheet.innerHTML = `<div><div class="sleeve">${show.jacket}<strong>${show.difficulty} · ${show.level}</strong></div>
-    <div class="credit"><small>NOW PLAYING</small><h2 class="track"></h2><div class="artist"></div><p>${chart.bpm} BPM &nbsp; / &nbsp; ${run.notes.length} notes</p></div></div>`;
+    <div class="credit"><small>NOW PLAYING</small><h2 class="track"></h2><div class="artist"></div><p>${chart.bpm} BPM &nbsp; / &nbsp; ${run.notes.length} notes · ${show.track ? "Music" : "Practice beat"}</p></div></div>`;
     identify();
     // Unlock sound during the initiating tap, before the visual transition.
     sound.prepare(settings);
@@ -200,7 +201,11 @@ export function play(original, show) {
     find("#restart").onclick = show.replay;
   }
   function step() {
-    elapsed = performance.now() - start;
+    const frameTime = performance.now();
+    if (musicTime) {
+      elapsed = Math.max(elapsed, musicTime(frameTime));
+      start = frameTime - elapsed;
+    } else elapsed = frameTime - start;
     const now = elapsed - settings.offset;
     run.advance(now);
     // Keep a short audio queue, including on high refresh displays.
@@ -259,7 +264,12 @@ export function play(original, show) {
     sheet.className = "sheet";
     sheet.hidden = true;
     sound.unlock();
-    if (chart.beats) {
+    if (show.track) {
+      const playback = sound.music(show.track, elapsed, settings);
+      musicTime = playback?.clock;
+      if (playback) scheduled.add(playback.source);
+      nextBeat = Infinity;
+    } else if (chart.beats) {
       beatIndex = chart.beats.findIndex((t) => t >= elapsed);
       nextBeat = chart.beats[beatIndex] ?? Infinity;
     } else {

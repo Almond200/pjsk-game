@@ -1,3 +1,4 @@
+import music from "./music.json" with { type: "json" };
 import { navigation, pathFor, resolvePage } from "./routes.js";
 import { library, chartPath, downloadChart, releaseId } from "./library.js";
 import { sound } from "./game/sound.js";
@@ -13,6 +14,7 @@ const prefs = (() => {
   }
 })();
 const settings = setupOptions(prefs);
+document.querySelector("#options").addEventListener("close", details);
 let language = prefs.titleLanguage === "en" ? "en" : "ja";
 import "@fontsource-variable/nunito";
 import "./style.css";
@@ -176,7 +178,9 @@ function details() {
    tags,
  )
    .filter((t) => song.tags.includes(tags[t]))
-   .join(" • ")}</div>
+   .join(
+     " • ",
+   )} · ${settings.recordings && Object.hasOwn(music, releaseId(song, d)) ? "Music" : "Practice beat"}</div>
  <div class="diff">${difficulties.map((name, i) => `<button data-level="${i}" aria-pressed="${i === d}" ${review || !song.levels[i] ? "disabled" : ""}><b>${song.levels[i] || "–"}</b>${name}</button>`).join("")}</div>
  <footer>${review ? (currentChart() ? '<button id="launch">Start show</button>' : "<strong>Chart unavailable</strong>") : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? "Select " + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
   }
@@ -303,8 +307,14 @@ async function launch(direct = false, saved = null, replay = false) {
   b.textContent = "Loading…";
   const key = chartKey(releaseId(song, state.difficulty), state.difficulty);
   let chart = charts.get(key);
+  let track;
+  const id = releaseId(song, state.difficulty);
   try {
-    if (!saved) chart ??= await downloadChart(song, state.difficulty);
+    if (!saved) {
+      chart ??= await downloadChart(song, state.difficulty);
+      if (settings.recordings && token === generation)
+        track = await sound.loadMusic(id, chart);
+    }
   } catch (error) {
     if (token !== generation) return;
     console.error(error);
@@ -317,6 +327,7 @@ async function launch(direct = false, saved = null, replay = false) {
   details();
   if (!direct) router.write(path("play"), replay);
   dispose = play(chart, {
+    track,
     title: song.title,
     artist: song.artist,
     jacket: jacket(song),

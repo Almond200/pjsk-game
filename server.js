@@ -1,6 +1,7 @@
 import express from "express";
 import songs from "./songs.json" with { type: "json" };
 const app = express();
+app.use("/audio", express.static("audio"));
 app.get("/api/songs", (_, res) =>
   res.json({ songs, allowPreview: process.env.BROWSE_ONLY !== "1" }),
 );

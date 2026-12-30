@@ -216,6 +216,7 @@ export function parseSus(text, level) {
     notes,
     beats,
     accents,
+    shift,
     skillTimes: skillTimes.map((t) => t + shift),
     duration: end + 1100,
   };

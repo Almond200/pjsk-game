@@ -1,7 +1,7 @@
 # Gameplay
 
 Choose a song and difficulty, tap Select, choose effects and tap Start show. Use two fingers for pairs.
-Choose All to browse the catalog. Start show loads the selected SUS chart over the network. Playback uses a synthesized pulse with a count-in and a stronger beat at measure starts. Tempo changes follow the chart. In Settings → Audio, choose Pulse or Click under Beat sound, or set Beat volume to zero. The blue language icon changes titles
+Choose All to browse the catalog. Start show loads the selected SUS chart over the network. Matched songs use their recording. Settings → Audio controls music volume and lets you switch all charts to the practice beat. If audio is unavailable, playback uses a synthesized pulse with a count-in and a stronger beat at measure starts. Tempo changes follow the chart. In Settings → Audio, choose Pulse or Click under Beat sound, or set Beat volume to zero. The blue language icon changes titles
 and title sorting. Search accepts either title or the Japanese reading.
 
 In Settings → Display, adjust Screen size from 50% to 100% in 5% steps. The preview updates as you drag. The border surrounds gameplay only. Menus and results stay full size.
