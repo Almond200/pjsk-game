@@ -131,3 +131,73 @@ test("combo bonus starts after 100 hits and caps at 10 percent", () => {
     assert.equal(r.score - before, 100 + Math.min(10, Math.floor(i / 100)));
   }
 });
+const trace = { kind: "trace", width: 2, t: 500, x: 6 };
+test("trace grace accepts slight early lift and slightly late arrival exactly once", () => {
+  for (const t of [430, 470, 500, 530, 570]) {
+    const r = run(trace);
+    if (t > 500) r.advance(t - 1);
+    touch(r, "down", t, 6);
+    touch(r, "up", t + 1, 6);
+    r.advance(900);
+    assert.deepEqual(r.counts, [1, 0, 0, 0, 0]);
+  }
+});
+test("trace bounds exclude expired contact and disconnected touches", () => {
+  for (const [start, end] of [
+    [380, 429],
+    [571, 600],
+  ]) {
+    const r = run(trace);
+    touch(r, "down", start, 6);
+    touch(r, "up", end, 6);
+    r.advance(700);
+    assert.equal(r.life, 960);
+  }
+  const r = run(trace);
+  touch(r, "down", 480, 2);
+  touch(r, "down", 515, 10, 2);
+  r.advance(600);
+  assert.equal(r.counts[4], 1);
+});
+test("trace catches an in-between swipe even after a frame at the target time", () => {
+  const r = run(trace);
+  touch(r, "down", 480, 2);
+  r.advance(501);
+  assert.equal(r.counts[4], 0);
+  touch(r, "move", 520, 10);
+  assert.equal(r.combo, 1);
+});
+test("a cancelled path or a long jump cannot sweep across a trace", () => {
+  for (const cancel of [true, false]) {
+    const r = run(trace);
+    touch(r, "down", cancel ? 480 : 300, 2);
+    if (cancel) touch(r, "cancel", 485, 2);
+    touch(r, "move", 515, 10);
+    r.advance(700);
+    assert.equal(r.counts[4], 1);
+  }
+});
+test("moving into a hold checkpoint just after the beat preserves the combo", () => {
+  const r = run(hold);
+  touch(r, "down", 500);
+  touch(r, "move", 600, 10);
+  r.advance(755);
+  touch(r, "move", 780, 3);
+  assert.equal(r.combo, 2);
+});
+test("a flick just before the end of a ribbon counts once", () => {
+  const r = run({ ...hold, flick: true });
+  touch(r, "down", 500);
+  touch(r, "move", 1460, 3, 1, 60);
+  touch(r, "up", 1470, 3, 1, 60);
+  r.advance(1800);
+  assert.deepEqual(r.counts, [5, 0, 0, 0, 0]);
+});
+test("a stationary lift cannot reuse a previous motion", () => {
+  const r = run(flick);
+  touch(r, "down", 320);
+  touch(r, "move", 355, 3, 1, 60);
+  touch(r, "up", 410, 3, 1, 60);
+  r.advance(650);
+  assert.equal(r.counts[4], 1);
+});

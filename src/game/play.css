@@ -307,3 +307,26 @@
     animation: none !important;
   }
 }
+#play canvas {
+  -webkit-tap-highlight-color: transparent;
+}
+#play .outro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #c5f4e7;
+  font-size: clamp(24px, 6vmin, 62px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 3px 22px #11182b;
+  background: linear-gradient(transparent, #11182b88, transparent);
+  pointer-events: none;
+  animation: showIn 0.32s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #play .outro {
+    animation: none;
+  }
+}

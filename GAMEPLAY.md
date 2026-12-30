@@ -26,9 +26,16 @@ indicated side or straight up works. The opposite direction caps a Perfect
 at Great. Each pointer keeps 90 ms of motion samples and the previous
 position after rest. Travel of 9–18 CSS pixels, scaled by viewport width,
 can register on movement or a final lift. A hold-ending flick starts
-accepting motion at the endpoint time. Traces and eighth-beat checkpoints
-need contact at their instant. Rejoining a ribbon restores future checks.
+accepting motion 55 ms before its endpoint. Lifting without moving does
+not reuse an earlier swipe. Traces accept contact within ±70 ms and
+eighth-beat hold checkpoints within ±35 ms. Early contact scores on the
+beat. The engine checks each finger's path between samples up to 80 ms
+apart and keeps stationary touches active. Rejoining a ribbon restores
+future checks.
 Ribbons stay mint. Position is measured across 12 lanes at the judgment line.
+
+The stage shows the outcome for 1.5 seconds after the chart duration,
+without extra timing clicks or changes to the score.
 
 ## Points and life
 

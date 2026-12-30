@@ -67,18 +67,28 @@ export function draw(ctx, run, time) {
   const beat = 60000 / run.chart.bpm;
   for (let t = Math.ceil(time / beat) * beat; t < time + 1550; t += beat)
     strip(0, 12, t - time, t - time - 3, "#ffffff35");
-  for (const p of run.hands.values())
-    strip(p.x - 0.7, p.x + 0.7, 900, -180, "#aadfff1e");
   strip(0, 12, 4, -4, "#daedff");
   strip(0, 12, -12, -14, "#a2b8ff");
-  for (const n of run.chart.notes) {
-    if (n.kind !== "hold" || time > n.end || n.t - time > 1550) continue;
+  for (let i = run.firstHold; i < run.holds.length; i++) {
+    const n = run.holds[i];
+    if (n.t - time > 1550) break;
+    if (time > n.end) continue;
     const a = Math.max(time, n.t),
       b = Math.min(time + 1550, n.end);
     const edge = (t, side) =>
       point(position(n, t) + (side * n.width) / 2, t - time);
-    shape([edge(a, -1), edge(b, -1), edge(b, 1), edge(a, 1)], "#60dabb77");
-    for (const s of [-1, 1]) shape([edge(a, s), edge(b, s)], mint, 2);
+    // Project intermediate points too so slide markers stay on the ribbon.
+    const segments =
+      n.to != null && n.to !== n.x ? Math.max(1, Math.ceil((b - a) / 65)) : 1;
+    const side = (sign) =>
+      Array.from({ length: segments + 1 }, (_, i) =>
+        edge(a + ((b - a) * i) / segments, sign),
+      );
+    const left = side(-1),
+      right = side(1);
+    shape([...left, ...right.reverse()], "#60dabb77");
+    shape(left, mint, 2);
+    shape(right, mint, 2);
     if (a === time)
       strip(
         position(n, a) - n.width / 2,
@@ -93,8 +103,9 @@ export function draw(ctx, run, time) {
       dt = n.t - time;
     if (dt > 1550) break;
     if (n.done) continue;
-    const [x, y] = point(n.x, dt),
-      left = point(n.x - n.width / 2, dt)[0],
+    const offset = n.kind === "trace" ? Math.max(dt, 0) : dt;
+    const [x, y] = point(n.x, offset),
+      left = point(n.x - n.width / 2, offset)[0],
       width = 2 * (x - left);
     const k = Math.min(size, width * 0.26) * (0.42 + 0.58 * (y / h));
     const color = n.gold
@@ -109,7 +120,15 @@ export function draw(ctx, run, time) {
     ctx.shadowColor = color;
     ctx.shadowBlur = k * 0.5;
     if (n.kind === "tick" || n.kind === "trace") {
-      const r = k * (n.kind === "tick" ? 0.27 : 0.56);
+      const r = k * (n.kind === "tick" ? 0.27 : 0.64);
+      if (n.kind === "trace") {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.52;
+        ctx.beginPath();
+        ctx.roundRect(-width / 2, -r * 0.24, width, r * 0.48, r * 0.24);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
       shape(
         [
           [0, -r],
@@ -148,6 +167,21 @@ export function draw(ctx, run, time) {
     if (e.g > 2) continue;
     const q = (time - e.t) / 480;
     ctx.globalAlpha = Math.max(0, 1 - q);
+    if (e.kind === "trace") {
+      const [x, y] = point(e.x, 0);
+      const r = size * (0.4 + q * 1.25);
+      for (const sign of [-1, 1])
+        shape(
+          [
+            [x + sign * r * 0.5, y - r * 0.32],
+            [x + sign * r, y],
+            [x + sign * r * 0.5, y + r * 0.32],
+          ],
+          mint,
+          3,
+        );
+      continue;
+    }
     ctx.strokeStyle = colors[e.g];
     ctx.lineWidth = 2;
     ctx.beginPath();

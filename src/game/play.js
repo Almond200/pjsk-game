@@ -3,11 +3,12 @@ import { draw } from "./stage.js";
 import "./play.css";
 
 export function play(chart, show) {
+  const endTime = chart.duration + 1500;
   const root = document.createElement("div");
   root.id = "play";
   root.innerHTML = `<canvas aria-label="Touch rhythm lanes"></canvas>
  <div class="hud"><div>Score <b id="points"></b></div><span id="skill"></span><div>Life <b id="life"></b><meter min="0" max="2000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
- <progress max="${chart.duration}"></progress><div class="sheet"></div>`;
+ <progress max="${endTime}"></progress><div class="outro" hidden></div><div class="sheet"></div>`;
   const library = document.querySelectorAll("body > header,body > main");
   for (const el of library) el.inert = true;
   document.body.append(root);
@@ -15,6 +16,12 @@ export function play(chart, show) {
   const canvas = find("canvas"),
     ctx = canvas.getContext("2d"),
     sheet = find(".sheet");
+  const points = find("#points"),
+    life = find("#life"),
+    meter = find("meter"),
+    skillLabel = find("#skill"),
+    progress = find("progress"),
+    outro = find(".outro");
   const controller = new AbortController();
   const opts = { signal: controller.signal };
   let introTimer,
@@ -53,6 +60,7 @@ export function play(chart, show) {
   }
   function intro() {
     stop();
+    outro.hidden = true;
     run = new Run(chart, show.team);
     elapsed = 0;
     sheet.className = "sheet intro";
@@ -79,15 +87,18 @@ export function play(chart, show) {
     find("#restart").onclick = intro;
     find("#resume").onclick = begin;
   }
-  function finish() {
-    stop();
-    const status = !run.life
+  function outcome() {
+    return !run.life
       ? "Practice complete"
       : run.counts[0] === run.notes.length
         ? "All perfect"
         : run.best === run.notes.length
           ? "Full combo"
           : "Show clear";
+  }
+  function finish() {
+    stop();
+    const status = outcome();
     const accuracy =
       (run.counts[0] + 0.7 * run.counts[1] + 0.5 * run.counts[2]) /
       run.notes.length;
@@ -140,12 +151,19 @@ export function play(chart, show) {
           skill.bonus +
           "%"
         : "";
-    if (find("#skill").textContent !== text) find("#skill").textContent = text;
-    find("#points").textContent = String(run.score).padStart(7, "0");
-    find("#life").textContent = run.life;
-    find("meter").value = run.life;
-    find("progress").value = elapsed;
-    if (elapsed >= chart.duration) finish();
+    if (skillLabel.textContent !== text) skillLabel.textContent = text;
+    const score = String(run.score).padStart(7, "0");
+    if (points.textContent !== score) points.textContent = score;
+    if (life.textContent !== String(run.life)) {
+      life.textContent = run.life;
+      meter.value = run.life;
+    }
+    progress.value = elapsed;
+    if (elapsed >= chart.duration && outro.hidden) {
+      outro.textContent = outcome();
+      outro.hidden = false;
+    }
+    if (elapsed >= endTime) finish();
     else frame = requestAnimationFrame(step);
   }
   function begin() {
@@ -207,7 +225,7 @@ export function play(chart, show) {
     canvas.addEventListener(
       "pointer" + action,
       (e) => {
-        if (!active) return;
+        if (!active || elapsed >= chart.duration) return;
         e.preventDefault();
         if (action === "down") canvas.setPointerCapture(e.pointerId);
         const w = canvas.clientWidth;
@@ -228,6 +246,13 @@ export function play(chart, show) {
       opts,
     );
   }
+  canvas.addEventListener(
+    "lostpointercapture",
+    (e) => {
+      if (active) run.hands.delete(e.pointerId);
+    },
+    opts,
+  );
   window.addEventListener("popstate", leave, opts);
   intro();
 }

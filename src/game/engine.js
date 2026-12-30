@@ -39,15 +39,20 @@ function expand(n, step) {
   });
   return parts;
 }
+const grace = { trace: 70, tick: 35 };
 const contact = (n) => n.kind === "trace" || n.kind === "tick";
 const inside = (n, x) =>
   Math.abs(n.x - x) <= n.width / 2 + (n.kind === "tap" ? 0.5 : 1);
 export class Run {
   constructor(chart, team) {
     this.chart = chart;
+    this.holds = chart.notes
+      .filter((n) => n.kind === "hold")
+      .sort((a, b) => a.t - b.t);
+    this.firstHold = 0;
     this.notes = chart.notes
       .flatMap((n) => expand({ width: 3, ...n }, 30000 / chart.bpm))
-      .map((n) => ({ ...n, limit: contact(n) ? 0 : windows[n.kind][3] }))
+      .map((n) => ({ ...n, limit: grace[n.kind] ?? windows[n.kind][3] }))
       .sort((a, b) => a.t - b.t);
     this.base =
       ((chart.power ?? 200000) * 4 * (1 + 0.005 * (chart.level - 5))) /
@@ -91,6 +96,7 @@ export class Run {
     );
     this.effects.push({
       x: n.x,
+      kind: n.kind,
       t,
       g,
       detail: wrong
@@ -102,14 +108,46 @@ export class Run {
           : "",
     });
   }
+  // Record passes between samples, including a fast swipe that enters and
+  // leaves a trace before the next animation frame. Never bridge two fingers.
+  contactPath(a, b) {
+    for (let i = this.cursor; i < this.notes.length; i++) {
+      const n = this.notes[i];
+      if (n.t > b.t + grace.trace) break;
+      if (!contact(n) || n.done || b.t > n.t + n.limit || b.t < n.t - n.limit)
+        continue;
+      if (inside(n, b.x)) {
+        n.hitTime ??= b.t;
+        continue;
+      }
+      if (!a || b.t < a.t) continue;
+      // A long silence is a resting finger, not a slow sweep across the board.
+      const dt = b.t - a.t;
+      if (dt > 80) continue;
+      // Clip the segment to the early edge, then test the whole lane span.
+      const from =
+        dt === 0
+          ? a.x
+          : a.x + (b.x - a.x) * Math.max(0, (n.t - n.limit - a.t) / dt);
+      const nearest = Math.max(
+        Math.min(from, b.x),
+        Math.min(n.x, Math.max(from, b.x)),
+      );
+      if (inside(n, nearest)) n.hitTime ??= b.t;
+    }
+  }
   advance(t) {
+    while (this.holds[this.firstHold]?.end < t) this.firstHold++;
     for (let i = this.cursor; i < this.notes.length; i++) {
       const n = this.notes[i];
       if (n.t > t) break;
       if (n.done) continue;
       if (contact(n)) {
-        const held = [...this.hands.values()].some((p) => inside(n, p.x));
-        this.award(n, held ? 0 : 4, n.t);
+        const held =
+          n.hitTime !== undefined ||
+          [...this.hands.values()].some((p) => inside(n, p.x));
+        if (held) this.award(n, 0, Math.max(n.t, n.hitTime ?? n.t));
+        else if (t > n.t + n.limit) this.award(n, 4, n.t + n.limit);
       } else if (t > n.t + n.limit) this.award(n, 4, n.t + n.limit);
     }
     updateSkill(this, t);
@@ -124,7 +162,10 @@ export class Run {
       if (n.t > t + 160) break;
       if (n.done || !accept(n) || !inside(n, x) || Math.abs(t - n.t) > n.limit)
         continue;
-      const c = Math.abs(t - n.t) + Math.abs(n.x - x) * 10;
+      // Prefer a note under the finger over the margin of an adjacent lane.
+      const distance = Math.abs(n.x - x);
+      const c =
+        Math.abs(t - n.t) + distance * 10 + (distance > n.width / 2 ? 35 : 0);
       if (c < cost) {
         best = n;
         cost = c;
@@ -134,8 +175,11 @@ export class Run {
   }
   // px and py are CSS pixels. Keep recent motion so a resting finger can flick.
   input(action, id, t, x, px, py, threshold = 12) {
-    this.advance(t - 0.001);
     const p = { x, px, py, t };
+    const previous = this.hands.get(id)?.last;
+    if (action === "down" || (previous && action !== "cancel"))
+      this.contactPath(action === "down" ? null : previous, p);
+    this.advance(t - 0.001);
     if (action === "down") {
       this.hands.set(id, { x, last: p, path: [p], start: t });
       const n = this.candidate(
@@ -151,28 +195,31 @@ export class Run {
         this.hands.delete(id);
         return;
       }
+      const moved = px !== hand.last.px || py !== hand.last.py;
       hand.x = x;
       hand.path = hand.path.filter((a) => t - a.t <= 90);
       // A sparse move after resting can still be the first sample of a swipe.
       if (!hand.path.length) hand.path.push(hand.last);
       hand.path.push(p);
       hand.last = p;
-      for (const a of hand.path) {
-        const dx = px - a.px,
-          up = a.py - py;
-        if (Math.hypot(dx, up) < threshold) continue;
-        const n = this.candidate(
-          t,
-          a.x,
-          (n) => n.kind === "flick" && (!n.tail || t >= n.t),
-        );
-        if (!n) continue;
-        const wrong = !!n.dir && dx * n.dir + up < 0;
-        const g = judge("flick", t - n.t);
-        this.award(n, wrong && g === 0 ? 1 : g, t, wrong && g === 0);
-        hand.path = [p];
-        break;
-      }
+      if (moved)
+        for (const a of hand.path) {
+          const dx = px - a.px,
+            up = a.py - py;
+          if (Math.hypot(dx, up) < threshold) continue;
+          const n = this.candidate(
+            t,
+            a.x,
+            (n) =>
+              n.kind === "flick" && (!n.tail || t >= n.t - windows.flick[0]),
+          );
+          if (!n) continue;
+          const wrong = !!n.dir && dx * n.dir + up < 0;
+          const g = judge("flick", t - n.t);
+          this.award(n, wrong && g === 0 ? 1 : g, t, wrong && g === 0);
+          hand.path = [p];
+          break;
+        }
       if (action === "up") {
         const n = this.candidate(
           t,
