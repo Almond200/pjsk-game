@@ -4,11 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Pulse • Song Select</title>
+    <link rel="stylesheet" href="./web/app.css" />
   </head>
   <body>
     <header>
-      <h1><i data-lucide="audio-lines"></i>SONG <em>SELECT</em></h1>
       <button id="full" aria-label="Toggle fullscreen">
         <i data-lucide="maximize"></i>
       </button>
@@ -44,7 +43,7 @@
         </div>
       </section>
       <article hidden>
-        <button id="back">← Song select</button>
+        <button id="back">← Back</button>
         <h2>Team preview</h2>
         <div id="slots"></div>
         <p>Team editing and gameplay are coming later.</p>
@@ -59,6 +58,6 @@
       review your lineup.
       <p>← → Songs • 1–6 Difficulty • Esc Back</p>
     </dialog>
-    <script type="module" src="/src/main.js"></script>
+    <script src="./web/app.js"></script>
   </body>
 </html>

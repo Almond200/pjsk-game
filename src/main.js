@@ -1,6 +1,4 @@
 import "@fontsource-variable/nunito";
-import "@fontsource/barlow-condensed/latin-900.css";
-import "@fontsource/pacifico/latin-400.css";
 import "./style.css";
 import {
   createIcons,
@@ -82,7 +80,7 @@ const tags = {
   Other: "other",
 };
 const palette =
-  "387ef7 f077a6 8860da 15b5b3 f39139 d64462 5363c8 ae67e4 419dc8".split(" ");
+  "506c92 935f76 71618b 427979 986d48 904e5d 535d83 865e87 466e81".split(" ");
 const canSelect = (s) => s?.selectable && s.levels[state.difficulty];
 const escapeText = (str) =>
   str.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
@@ -109,7 +107,6 @@ function render(reset = false) {
     category: tags[state.category] || state.category,
   });
   if (!visible.includes(song)) song = visible[0];
-  $("h1").dataset.count = visible.length + " SONGS";
   document.body.dataset.diff = state.difficulty;
   $("nav").innerHTML = Object.entries(categories)
     .map(
@@ -250,8 +247,13 @@ window.onkeydown = (e) => {
       visible[visible.indexOf(song) + (e.key === "ArrowLeft" ? -1 : 1)],
     );
 };
-fetch("/api/songs")
-  .then((r) => r.json())
+const request =
+  import.meta.env.MODE === "pages"
+    ? fetch("./songs.json")
+        .then((r) => r.json())
+        .then((songs) => ({ songs, allowPreview: true }))
+    : fetch("/api/songs").then((r) => r.json());
+request
   .then((data) => {
     catalog = data.songs.map((s) => ({ ...s, selectable: data.allowPreview }));
     render();

@@ -14,3 +14,8 @@ songs.json from [Sekai-World JP master data](https://github.com/Sekai-World/seka
 The snapshot includes every entry in musics, including special entries,
 regardless of live availability. Artist names come from musicArtists,
 unit tags from musicTags, and ratings from musicDifficulties.
+
+GitHub Pages serves the repository root. Run `npm run build:pages` after
+frontend changes and commit web/app.js and web/app.css with the source.
+This build reads songs.json directly. The Node build and development server
+use the source entry and /api/songs instead.
