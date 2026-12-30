@@ -92,3 +92,27 @@ test("reject entire invalid or duplicate batch", async () => {
     );
   }
 });
+
+for (const key of ["heal", "recovery"]) {
+  test(key + " stops on a lethal miss and skips later activations and encore", () => {
+    const r = playWith(key);
+    r.advance(2300);
+    assert.ok(r.life > 1000);
+    r.life = 80;
+    r.advance(2650);
+    assert.equal(r.life, 0);
+    assert.equal(r.skill, null);
+
+    const baseline = playWith("off");
+    baseline.life = 80;
+    for (const run of [r, baseline]) {
+      hit(run, 3000);
+      run.advance(run.events.at(-1).t);
+      assert.equal(run.next, 6);
+      hit(run, 32500);
+    }
+    assert.equal(r.life, 0);
+    assert.equal(r.skill, null);
+    assert.equal(r.score, baseline.score);
+  });
+}

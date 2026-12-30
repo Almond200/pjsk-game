@@ -78,8 +78,10 @@ export function updateSkill(run, t) {
   while (run.events[run.next]?.t <= t) {
     const event = run.events[run.next++];
     const skill = skills[event.key];
-    if (skill.heal && run.life > 0)
+    if (skill.heal) {
+      if (run.life === 0) continue;
       run.life = Math.min(2000, run.life + skill.heal);
+    }
     const bonus =
       event.key === "life"
         ? run.life < 800
@@ -90,7 +92,8 @@ export function updateSkill(run, t) {
           : skill.bonus;
     run.skill = { ...event, ...skill, bonus };
   }
-  if (run.skill?.end <= t) run.skill = null;
+  if (run.skill?.end <= t || (run.life === 0 && run.skill?.heal))
+    run.skill = null;
 }
 export function skillHit(run, t, grade) {
   updateSkill(run, t);

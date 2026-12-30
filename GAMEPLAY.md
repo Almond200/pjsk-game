@@ -49,7 +49,7 @@ Only Perfect and Great continue a combo.
 
 Life starts at 1,000 and caps at 2,000. The bar stays full at or above 1,000 while the counter shows all extra life. Bad costs 50. Miss costs 80 or
 40 for hold checkpoints and ordinary traces.
-At zero, practice continues without healing. Life and score reset on retry.
+At zero life, practice continues. Healer and Perfect healer stop immediately, including their score bonuses. Later healer activations and encores are skipped. Life and score reset on retry.
 
 ## Structure
 
