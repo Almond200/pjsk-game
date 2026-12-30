@@ -1,3 +1,4 @@
+import { schedule, skillHit, updateSkill } from "./team.js";
 // Chart times in milliseconds. x is a center in 12-lane space.
 export const windows = {
   tap: [41.7, 83.3, 108.3, 125],
@@ -42,7 +43,7 @@ const contact = (n) => n.kind === "trace" || n.kind === "tick";
 const inside = (n, x) =>
   Math.abs(n.x - x) <= n.width / 2 + (n.kind === "tap" ? 0.5 : 1);
 export class Run {
-  constructor(chart) {
+  constructor(chart, team) {
     this.chart = chart;
     this.notes = chart.notes
       .flatMap((n) => expand({ width: 3, ...n }, 30000 / chart.bpm))
@@ -56,14 +57,26 @@ export class Run {
     this.life = 1000;
     this.counts = grades.map(() => 0);
     this.effects = [];
+    this.events = team
+      ? schedule(team, this.notes[0].t, this.notes.at(-1).t)
+      : [];
+    this.next = 0;
+    this.early = this.late = 0;
   }
   award(n, g, t, wrong = false) {
     if (n.done) return;
+    const hit = skillHit(this, t, g);
+    g = hit.grade;
+    if (!wrong && g > 0 && g < 4) {
+      if (t < n.t) this.early++;
+      else this.late++;
+    }
     n.done = true;
     this.counts[g]++;
     const bonus = 1 + Math.min(10, Math.floor(this.combo / 100)) * 0.01;
     this.score += Math.floor(
-      this.base * weight(n) * [1, 0.7, 0.5, 0, 0][g] * bonus + 1e-8,
+      this.base * hit.multiplier * weight(n) * [1, 0.7, 0.5, 0, 0][g] * bonus +
+        1e-8,
     );
     this.combo = g < 2 ? this.combo + 1 : 0;
     this.best = Math.max(this.best, this.combo);
@@ -99,6 +112,7 @@ export class Run {
         this.award(n, held ? 0 : 4, n.t);
       } else if (t > n.t + n.limit) this.award(n, 4, n.t + n.limit);
     }
+    updateSkill(this, t);
     while (this.notes[this.cursor]?.done) this.cursor++;
     this.effects = this.effects.filter((e) => t - e.t < 480);
   }

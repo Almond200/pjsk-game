@@ -1,3 +1,5 @@
+import { defaultTeam, skills } from "./game/team.js";
+import { chartKey, chartStore, readCharts } from "./charts.js";
 import { play } from "./game/play.js";
 import { testChart } from "./game/practice.js";
 const prefs = (() => {
@@ -12,7 +14,7 @@ const practice = {
   id: -1,
   title: "Test",
   english: "Test",
-  artist: "Touch practice · 120 BPM",
+  artist: "Touch practice",
   tags: ["other"],
   reading: "test",
   levels: [null, null, null, String(testChart.level), null, null],
@@ -38,7 +40,8 @@ import {
   ChevronRight,
   Clock3,
   AudioWaveform,
-  UserRound,
+  FileUp,
+  Play,
 } from "lucide";
 import { browse, difficulties } from "./catalog";
 const icons = {
@@ -59,13 +62,14 @@ const icons = {
   ChevronRight,
   Clock3,
   AudioWaveform,
-  UserRound,
+  FileUp,
+  Play,
 };
 const icon = (name) => `<i data-lucide="${name}"></i>`;
 const $ = (s) => document.querySelector(s);
 const grid = $("#songs"),
   phone = $("aside"),
-  input = $("input");
+  input = $('input[type="search"]');
 const state = {
   category: "All",
   difficulty: 3,
@@ -80,6 +84,7 @@ let catalog = [],
   review = false;
 const categories = {
   All: "music",
+  Ready: "play",
   Saved: "heart",
   VS: "audio-lines",
   Leo: "guitar",
@@ -120,13 +125,30 @@ function jacket(s) {
   );
   return `<div lang="${language}" class="cover" style="background:#${palette[(Math.abs(s.id) - 1) % palette.length]}"><strong style="font-size:${size}cqi">${escapeText(s.title)}</strong></div>`;
 }
+const charts = new Map([[chartKey(practice.id, 3), testChart]]);
+const currentChart = () => charts.get(chartKey(song?.id, state.difficulty));
+function playable(s, i) {
+  return charts.has(chartKey(s.id, i));
+}
+function syncDifficulty() {
+  if (!song) return;
+  if (song.id === practice.id) state.difficulty = 3;
+  if (state.category === "Ready" && !currentChart())
+    state.difficulty = song.levels.findIndex((_, i) => playable(song, i));
+}
 function render(reset = false) {
-  visible = browse(catalog, {
+  const ready = state.category === "Ready";
+  const source = ready
+    ? catalog.filter(
+        (s) => s.selectable && s.levels.some((_, i) => playable(s, i)),
+      )
+    : catalog;
+  visible = browse(source, {
     ...state,
-    category: tags[state.category] || state.category,
+    category: ready ? "All" : tags[state.category] || state.category,
   });
   if (!visible.includes(song)) song = visible[0];
-  if (song?.id === practice.id) state.difficulty = 3;
+  syncDifficulty();
   document.body.dataset.diff = state.difficulty;
   $("nav").innerHTML = Object.entries(categories)
     .map(
@@ -144,11 +166,13 @@ function render(reset = false) {
         (s, i) => `<button data-index="${i}" aria-pressed="${s === song}">
  ${jacket(s)}<b>${s.levels[state.difficulty] || "–"}</b>
  ${list ? "<span>" + escapeText(s.artist) + "</span>" : ""}
- <small>${state.favorites.has(s.id) ? icon("heart") : ""}${s.selectable ? "" : icon("lock-keyhole")}</small></button>`,
+ <small>${state.favorites.has(s.id) ? icon("heart") : ""}${!s.selectable ? icon("lock-keyhole") : charts.has(chartKey(s.id, state.difficulty)) ? "▶" : ""}</small></button>`,
       )
       .join("") || "<p>No matches. Try another search or filter.</p>";
   if (reset) grid.scrollTop = 0;
   $("section").hidden = review;
+  $("#import").hidden = review;
+  $("#notice").hidden = review;
   $("article").hidden = !review;
   details();
 }
@@ -165,16 +189,19 @@ function details() {
  )
    .filter((t) => song.tags.includes(tags[t]))
    .join(" • ")}</div>
- <div class="diff">${difficulties.map((name, i) => `<button data-level="${i}" aria-pressed="${i === d}" ${review || !song.levels[i] ? "disabled" : ""}><b>${song.levels[i] || "–"}</b>${name}</button>`).join("")}</div>
- <footer>${review ? "<strong>Lineup preview</strong>" : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? (song.id === practice.id ? "Play " : "Select ") + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
+ <div class="diff">${difficulties.map((name, i) => `<button data-level="${i}" aria-pressed="${i === d}" ${review || !song.levels[i] || (state.category === "Ready" && !playable(song, i)) ? "disabled" : ""}><b>${song.levels[i] || "–"}</b>${name}</button>`).join("")}</div>
+ <footer>${review ? (currentChart() ? '<button id="launch">Start show</button>' : "<strong>No chart imported</strong>") : `<button id="random" aria-label="Shuffle" ${visible.length < 2 ? "disabled" : ""}>${icon("shuffle")}</button><button id="choose" ${canSelect(song) ? "" : "disabled"}>${canSelect(song) ? "Select " + icon("chevron-right") : icon("lock-keyhole") + " Locked"}</button>`}</footer>`;
   }
   createIcons({ icons });
 }
 function focusSong(next) {
   if (!next) return;
   song = next;
-  if (song.id === practice.id && state.difficulty !== 3) {
-    level(3);
+  const previous = state.difficulty;
+  syncDifficulty();
+  if (previous !== state.difficulty) {
+    render();
+    focusSong(song);
     return;
   }
   grid
@@ -208,13 +235,27 @@ $("#layout").onclick = () => {
   focusSong(song);
 };
 function level(i) {
-  if (!song?.levels[i]) return;
+  if (!song?.levels[i] || (state.category === "Ready" && !playable(song, i)))
+    return;
   state.difficulty = i;
   render();
   focusSong(song);
 }
 phone.onclick = (e) => {
   const b = e.target.closest("button");
+  if (b?.id === "launch" && review && currentChart() && !$("#play")) {
+    play(currentChart(), {
+      title: song.title,
+      artist: song.artist,
+      jacket: jacket(song),
+      difficulty: difficulties[state.difficulty],
+      level: song.levels[state.difficulty],
+      team: [...team],
+      key: chartKey(song.id, state.difficulty),
+      prefs,
+    });
+    return;
+  }
   if (!b || b.disabled || (review && b.id !== "save")) return;
   if (b.dataset.level) level(+b.dataset.level);
   if (b.id === "random")
@@ -235,10 +276,6 @@ phone.onclick = (e) => {
     else render();
   }
   if (b.id === "choose" && canSelect(song)) {
-    if (song.id === practice.id) {
-      play(testChart);
-      return;
-    }
     review = true;
     history.pushState(
       { song: song.id, difficulty: state.difficulty },
@@ -248,10 +285,59 @@ phone.onclick = (e) => {
     render();
   }
 };
-$("#slots").innerHTML = Array.from(
-  { length: 5 },
-  (_, i) => `<div>${icon("user-round")}0${i + 1}</div>`,
-).join("");
+const team = defaultTeam.map((fallback, i) => {
+  const key = prefs["effect" + i];
+  return Object.hasOwn(skills, key) ? key : fallback;
+});
+function showTeam() {
+  $("#slots").innerHTML = team
+    .map(
+      (key, i) =>
+        `<label style="--tone:${skills[key].color}"><strong>${i === 0 ? "Leader" : "Card 0" + (i + 1)}</strong><select data-slot="${i}" aria-label="Card ${i + 1} effect">${Object.entries(
+          skills,
+        )
+          .map(
+            ([name, skill]) =>
+              `<option value="${name}" ${key === name ? "selected" : ""}>${skill.name}</option>`,
+          )
+          .join("")}</select><span>${skills[key].info}</span></label>`,
+    )
+    .join("");
+}
+showTeam();
+$("#slots").onchange = (e) => {
+  const i = e.target.dataset.slot;
+  team[i] = e.target.value;
+  prefs["effect" + i] = team[i];
+  showTeam();
+};
+$("#import").onclick = () => $("#files").click();
+$("#files").onchange = async (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length) return;
+  const notice = $("#notice");
+  try {
+    const entries = await readCharts(files, catalog);
+    if (
+      entries.some((entry) => charts.has(entry.key)) &&
+      !confirm("Replace matching charts on this device?")
+    )
+      return;
+    await chartStore(entries);
+    for (const entry of entries) charts.set(entry.key, entry.chart);
+    const first = entries[0];
+    song = catalog.find((s) => s.id === first.musicId);
+    state.category = "Ready";
+    input.value = state.query = "";
+    state.difficulty = first.d;
+    render();
+    focusSong(song);
+    notice.textContent = entries.length + " imported on this device";
+  } catch (error) {
+    notice.textContent = error.message;
+  }
+};
 $("#back").onclick = () => history.back();
 window.onpopstate = () => {
   review =
@@ -305,13 +391,20 @@ const request = window.embeddedSongs
         .then((songs) => ({ songs, allowPreview: true }))
     : fetch("/api/songs").then((r) => r.json());
 request
-  .then((data) => {
+  .then(async (data) => {
     catalog = [practice, ...data.songs].map((s) => ({
       ...s,
       original: s.title,
       selectable: data.allowPreview,
     }));
     translate();
+    try {
+      for (const entry of await chartStore())
+        charts.set(entry.key, entry.chart);
+      if (charts.size > 1) render();
+    } catch {
+      $("#notice").textContent = "Local chart storage unavailable";
+    }
   })
   .catch((error) => {
     console.error(error);

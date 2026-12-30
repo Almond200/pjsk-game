@@ -2,11 +2,11 @@ import { Run, grades } from "./engine.js";
 import { draw } from "./stage.js";
 import "./play.css";
 
-export function play(chart) {
+export function play(chart, show) {
   const root = document.createElement("div");
   root.id = "play";
   root.innerHTML = `<canvas aria-label="Touch rhythm lanes"></canvas>
- <div class="hud"><div>Score <b id="points"></b></div><div>Life <b id="life"></b><meter min="0" max="2000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
+ <div class="hud"><div>Score <b id="points"></b></div><span id="skill"></span><div>Life <b id="life"></b><meter min="0" max="2000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
  <progress max="${chart.duration}"></progress><div class="sheet"></div>`;
   const library = document.querySelectorAll("body > header,body > main");
   for (const el of library) el.inert = true;
@@ -17,7 +17,8 @@ export function play(chart) {
     sheet = find(".sheet");
   const controller = new AbortController();
   const opts = { signal: controller.signal };
-  let run,
+  let introTimer,
+    run,
     frame,
     start,
     elapsed,
@@ -34,6 +35,7 @@ export function play(chart) {
   window.addEventListener("resize", resize, opts);
   function stop() {
     active = false;
+    clearTimeout(introTimer);
     cancelAnimationFrame(frame);
     run?.hands.clear();
     audio?.close();
@@ -45,49 +47,100 @@ export function play(chart) {
     root.remove();
     for (const el of library) el.inert = false;
   }
-  function menu(title, body, resume = false) {
+  function identify() {
+    find(".track").textContent = show.title;
+    find(".artist").textContent = show.artist;
+  }
+  function intro() {
     stop();
+    run = new Run(chart, show.team);
+    elapsed = 0;
+    sheet.className = "sheet intro";
     sheet.hidden = false;
-    sheet.innerHTML = `<div><h2>${title}</h2>${body}<div class="actions"><button>Exit</button>${resume ? '<button id="resume">Resume</button>' : ""}<button id="restart">${resume ? "Retry" : run ? "Play again" : "Start"}</button></div></div>`;
-    find(".actions button").onclick = leave;
-    find("#restart").onclick = () => {
-      run = new Run(chart);
-      elapsed = 0;
-      begin();
-    };
-    if (resume) find("#resume").onclick = begin;
+    sheet.innerHTML = `<div><div class="sleeve">${show.jacket}<strong>${show.difficulty} · ${show.level}</strong></div>
+    <div class="credit"><small>NOW PLAYING</small><h2 class="track"></h2><div class="artist"></div><p>${chart.bpm} BPM &nbsp; / &nbsp; ${run.notes.length} notes</p></div></div>`;
+    identify();
+    // Unlock sound during the initiating tap, before the visual transition.
+    if (window.AudioContext)
+      try {
+        audio = new AudioContext();
+        audio.resume().catch(() => {});
+      } catch {}
+    introTimer = setTimeout(begin, 2350);
   }
   function pause() {
-    if (active)
-      menu("Paused", "<p>Touch a held lane again when you resume.</p>", true);
+    if (!active && !sheet.classList.contains("intro")) return;
+    stop();
+    sheet.className = "sheet";
+    sheet.hidden = false;
+    sheet.innerHTML =
+      '<div><h2>Paused</h2><p>Touch a held lane again when you resume.</p><div class="actions"><button>Exit</button><button id="restart">Retry</button><button id="resume">Resume</button></div></div>';
+    find(".actions button").onclick = leave;
+    find("#restart").onclick = intro;
+    find("#resume").onclick = begin;
   }
   function finish() {
-    const title = !run.life
+    stop();
+    const status = !run.life
       ? "Practice complete"
       : run.counts[0] === run.notes.length
         ? "All perfect"
         : run.best === run.notes.length
           ? "Full combo"
-          : "Complete";
-    menu(
-      title,
-      "<p>" +
-        run.score.toLocaleString() +
-        " points · Best combo " +
-        run.best +
-        "</p>" +
-        grades
-          .map(
-            (g, i) =>
-              '<div class="result">' + g + "<b>" + run.counts[i] + "</b></div>",
-          )
-          .join(""),
-    );
+          : "Show clear";
+    const accuracy =
+      (run.counts[0] + 0.7 * run.counts[1] + 0.5 * run.counts[2]) /
+      run.notes.length;
+    const rank =
+      accuracy >= 0.95
+        ? "S"
+        : accuracy >= 0.85
+          ? "A"
+          : accuracy >= 0.7
+            ? "B"
+            : accuracy >= 0.5
+              ? "C"
+              : "D";
+    const key = "best:" + show.key;
+    const previous = Number(show.prefs[key]) || 0;
+    if (run.score > previous)
+      try {
+        show.prefs[key] = String(run.score);
+      } catch {}
+    sheet.hidden = false;
+    sheet.className = "sheet summary";
+    sheet.innerHTML = `<div>
+     <div class="songResult">${show.jacket}<div><small>${show.difficulty} · LV. ${show.level}</small><h2 class="track"></h2><div class="artist"></div></div></div>
+     <div class="total"><small>${status}</small><h2>${run.score.toLocaleString()}</h2>
+     <div>${run.score > previous ? "New best" : "Best · " + previous.toLocaleString()}</div>
+     <div class="rank">${rank}</div></div>
+     <div class="details">${grades.map((g, i) => '<div class="result">' + g + "<b>" + run.counts[i] + "</b></div>").join("")}
+     <div class="timing">Early ${run.early} &nbsp; · &nbsp; Late ${run.late}</div></div>
+     <div class="numbers"><div>Accuracy<b>${(100 * accuracy).toFixed(2)}%</b></div><div>Max combo<b>${run.best} / ${run.notes.length}</b></div><div>Life<b>${run.life}</b></div></div>
+     <div class="actions"><button>Team</button><button id="restart">Play again</button></div></div>`;
+    identify();
+    find(".actions button").onclick = leave;
+    find("#restart").onclick = intro;
   }
   function step() {
     elapsed = performance.now() - start;
     run.advance(elapsed);
     draw(ctx, run, elapsed);
+    const skill = run.skill;
+    const text =
+      skill && skill.key !== "off"
+        ? (skill.encore
+            ? "Encore"
+            : skill.slot === 0
+              ? "Leader"
+              : "Card " + (skill.slot + 1)) +
+          " · " +
+          skill.name +
+          " +" +
+          skill.bonus +
+          "%"
+        : "";
+    if (find("#skill").textContent !== text) find("#skill").textContent = text;
     find("#points").textContent = String(run.score).padStart(7, "0");
     find("#life").textContent = run.life;
     find("meter").value = run.life;
@@ -97,11 +150,12 @@ export function play(chart) {
   }
   function begin() {
     active = true;
+    sheet.className = "sheet";
     sheet.hidden = true;
     // Schedule short unpitched timing clicks independently of frame rate.
     if (window.AudioContext) {
       try {
-        audio = new AudioContext();
+        audio ??= new AudioContext();
         audio.resume().catch(() => {});
         const buffer = audio.createBuffer(
           1,
@@ -174,8 +228,6 @@ export function play(chart) {
       opts,
     );
   }
-  menu(
-    "Test · Expert",
-    "<p>25 seconds · 120 BPM · Timing clicks</p><p>Tap white bars at the line. Swipe pink arrows without lifting first. Follow mint ribbons and release at the end, or flick an arrow. Keep touching through diamonds. The gold tap restores 200 life.</p>",
-  );
+  window.addEventListener("popstate", leave, opts);
+  intro();
 }

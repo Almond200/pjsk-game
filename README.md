@@ -3,7 +3,7 @@
 Use Node 22.12+ and run `npm ci`, then `npm run dev` (port 5173).
 For production run `npm run build` then `npm start`. Set PORT to change the port.
 Set BROWSE_ONLY=1 before starting either server to disable lineup preview
-while keeping all titles browsable. Only [Test on Expert](GAMEPLAY.md) has a playable chart.
+while keeping all titles browsable. [Test on Expert](GAMEPLAY.md) is bundled. Use [Import charts](GAMEPLAY.md#importing-your-charts) for your own JSON charts.
 
 GET /api/songs returns the snapshot and the preview flag. Song IDs are JP
 master IDs. The levels array follows Easy, Normal, Hard, Expert, Master,

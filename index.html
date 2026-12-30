@@ -8,6 +8,15 @@
   </head>
   <body>
     <header>
+      <button id="import"><i data-lucide="file-up"></i> Import charts</button>
+      <input
+        type="file"
+        multiple
+        hidden
+        id="files"
+        accept=".json,application/json"
+      />
+      <span id="notice" role="status"></span>
       <button id="full" aria-label="Toggle fullscreen">
         <i data-lucide="maximize"></i>
       </button>
@@ -44,9 +53,12 @@
       </section>
       <article hidden>
         <button id="back">← Back</button>
-        <h2>Team preview</h2>
+        <h2>Team effects</h2>
         <div id="slots"></div>
-        <p>No chart is available for this song yet.</p>
+        <p>
+          Each effect activates once in random order. The leader activates again
+          at the end.
+        </p>
       </article>
       <aside></aside>
     </main>

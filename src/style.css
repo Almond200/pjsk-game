@@ -389,20 +389,6 @@ dialog button {
 article {
   justify-content: center;
 }
-#slots div {
-  flex: 1;
-  background: var(--glass);
-  border: 2px dashed var(--line);
-  height: 15rem;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  border-radius: 1rem;
-}
-#slots svg {
-  width: 4rem;
-  height: 4rem;
-}
 dialog {
   color: white;
   background: #252932;
@@ -514,4 +500,78 @@ dialog p {
   font-weight: 600;
   color: #bdc6df;
   font-size: 14px;
+}
+#import {
+  width: auto;
+  padding: 0 1.4rem;
+  border-radius: 2rem;
+  font-size: max(12px, 1.05rem);
+}
+#notice {
+  margin-right: auto;
+  max-width: 43%;
+  font-size: max(11px, 1rem);
+  overflow-wrap: anywhere;
+}
+#slots {
+  display: grid;
+  gap: 0.8rem;
+}
+#slots label {
+  display: grid;
+  grid-template-columns: 18% 35% 1fr;
+  justify-content: normal;
+  border-left: 0.4rem solid var(--tone);
+  background: #232733;
+  border-radius: 1rem;
+  padding: 1rem;
+  min-height: 6rem;
+}
+#slots strong {
+  color: var(--tone);
+}
+#slots select {
+  appearance: auto;
+  min-width: 0;
+  border-radius: 0.6rem;
+  background: #343b4e;
+  padding: 0.7rem;
+  text-align: left;
+}
+#slots option {
+  color: inherit;
+  background: #343b4e;
+}
+#slots span,
+article p {
+  color: #c0cadc;
+  font-weight: 600;
+}
+article {
+  overflow: auto;
+  justify-content: safe center;
+}
+#launch {
+  width: 20rem;
+  height: 4rem;
+  border-radius: 3rem;
+  background: #a7e5d4;
+  color: #162539;
+  font-size: 1.7rem;
+}
+@media (max-aspect-ratio: 1/1) {
+  #slots label {
+    grid-template-columns: 17% 37% 1fr;
+    font-size: 1.42rem;
+    padding: 0.55rem;
+  }
+  #slots {
+    gap: 0.55rem;
+  }
+  #launch {
+    height: 5.2rem;
+  }
+  #notice {
+    max-width: 30%;
+  }
 }
