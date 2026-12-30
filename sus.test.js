@@ -72,3 +72,17 @@ test("slide width, half-beat checks, mirrored flicks and trace guides", () => {
   assert.equal(run.notes.length, 11);
   assert.equal(run.notes.at(-1).kind, "trace");
 });
+
+test("pulse counts in, accents bar starts and follows tempo changes", () => {
+  const chart = parseSus(tempo + "\n#00012:12\n#00212:12", 20);
+  const first = chart.beats.indexOf(chart.notes[0].t);
+  assert.equal(first, 5);
+  assert.deepEqual(
+    chart.beats.slice(first, first + 7),
+    [2500, 3000, 3500, 4000, 4500, 5500, 6500],
+  );
+  assert.deepEqual(
+    chart.beats.filter((_, i) => chart.accents[i]),
+    [2500, 4500, 8500],
+  );
+});

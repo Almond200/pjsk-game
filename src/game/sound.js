@@ -1,6 +1,8 @@
 // Short original transient effects. Pre-render buffers once for instant replay.
 const shapes = {
-  beat: [0.032, 740, 420, 0.28, 0.24],
+  beat: [0.19, 285, 152, 0.005, 0.59],
+  accent: [0.21, 325, 164, 0.009, 0.74],
+  click: [0.032, 740, 420, 0.28, 0.24],
   empty: [0.055, 630, 310, 0.18, 0.24],
   menu: [0.04, 850, 680, 0.13, 0.2],
   tap: [0.115, 1650, 520, 0.22, 0.46],
@@ -51,6 +53,8 @@ export function createSound() {
     }
   }
   function effect(kind, s) {
+    if ((kind === "beat" || kind === "accent") && s.beatSound === "Click")
+      kind = "click";
     const family = ["head", "tick", "release"].includes(kind)
       ? "hold"
       : kind === "empty"
@@ -72,7 +76,12 @@ export function createSound() {
       for (const kind of Object.keys(shapes)) effect(kind, settings);
   }
   function play(kind, s, delay = 0) {
-    const channel = ["beat", "empty", "menu"].includes(kind) ? kind : "hits";
+    const channel =
+      kind === "accent"
+        ? "beat"
+        : ["beat", "empty", "menu"].includes(kind)
+          ? kind
+          : "hits";
     const volume = (s.master * s[channel]) / 10000;
     if (!ctx || !volume) return;
     const source = ctx.createBufferSource(),

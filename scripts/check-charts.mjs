@@ -35,6 +35,16 @@ for (const song of library(songs))
         ),
       path,
     );
+    assert(chart.beats[0] >= 0 && chart.beats[0] < run.notes[0].t, path);
+    assert.equal(chart.beats.length, chart.accents.length, path);
+    assert(
+      chart.beats.every(
+        (t, i) => Number.isFinite(t) && (!i || chart.beats[i - 1] < t),
+      ),
+      path,
+    );
+    run.advance(chart.duration);
+    assert.equal(run.cursor, run.notes.length, path);
     console.log(path, run.notes.length);
   }
 console.error(seen.size, "charts validated");

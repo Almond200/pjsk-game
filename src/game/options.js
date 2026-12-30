@@ -26,7 +26,8 @@ export const groups = {
   },
   Audio: {
     master: ["Master volume", 80, 0, 100, 1, "%"],
-    beat: ["Timing clicks", 35, 0, 100, 1, "%"],
+    beatSound: ["Beat sound", "Pulse", ["Pulse", "Click"]],
+    beat: ["Beat volume", 55, 0, 100, 1, "%"],
     hits: ["Note sounds", 85, 0, 100, 1, "%"],
     empty: ["Empty taps", 55, 0, 100, 1, "%"],
     menu: ["Menu sounds", 25, 0, 100, 1, "%"],

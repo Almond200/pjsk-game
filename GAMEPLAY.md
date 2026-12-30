@@ -1,8 +1,8 @@
 # Test on Expert
 
 Choose Test at the start of the library, then Select, choose effects and tap Start show. Use two fingers
-for pairs. There is one original 25-second exercise with a 120 BPM click.
-Choose Ready to browse the playable catalog. Start show loads the selected SUS chart over the network. Playback uses timing clicks and hit sounds without recordings. The blue language icon changes titles
+for pairs. There is one original 25-second exercise with a 120 BPM pulse.
+Choose Ready to browse the playable catalog. Start show loads the selected SUS chart over the network. Playback uses a synthesized pulse with a count-in and a stronger beat at measure starts. Tempo changes follow the chart. In Settings → Audio, choose Pulse or Click under Beat sound, or set Beat volume to zero. The blue language icon changes titles
 and title sorting. Search accepts either title or the Japanese reading.
 
 ## Input and judgment

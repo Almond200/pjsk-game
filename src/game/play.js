@@ -157,8 +157,9 @@ export function play(original, show) {
     // Keep a short audio queue, including on high refresh displays.
     while (nextBeat <= elapsed + 150 && nextBeat < chart.duration) {
       if (nextBeat >= elapsed - 25) {
+        const accent = chart.accents?.[beatIndex] ?? beatIndex % 4 === 0;
         const node = sound.play(
-          "beat",
+          accent ? "accent" : "beat",
           settings,
           Math.max(0, nextBeat - elapsed),
         );
@@ -167,8 +168,9 @@ export function play(original, show) {
           node.onended = () => scheduled.delete(node);
         }
       }
+      beatIndex++;
       nextBeat = chart.beats
-        ? (chart.beats[++beatIndex] ?? Infinity)
+        ? (chart.beats[beatIndex] ?? Infinity)
         : nextBeat + beat;
     }
     if (settings.refresh === "60 FPS" && elapsed - lastFrame < 15.5) {
@@ -214,7 +216,10 @@ export function play(original, show) {
     if (chart.beats) {
       beatIndex = chart.beats.findIndex((t) => t >= elapsed);
       nextBeat = chart.beats[beatIndex] ?? Infinity;
-    } else nextBeat = Math.ceil(elapsed / beat) * beat;
+    } else {
+      beatIndex = Math.ceil(elapsed / beat);
+      nextBeat = beatIndex * beat;
+    }
     lastFrame = -Infinity;
     start = performance.now() - elapsed;
     step();

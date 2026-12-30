@@ -200,14 +200,22 @@ export function parseSus(text, level) {
     }
     end = Math.max(end, n.end ?? n.t);
   }
-  const beats = [];
-  for (let b = origin; b <= bars.at(-1) && time(b) + shift <= end + 500; b++)
+  // Count in on the same tempo map as the notes, including changes before play.
+  const beats = [],
+    accents = [];
+  const downbeats = new Set(bars.map(round));
+  let start = origin;
+  while (time(start - 1) + shift >= 0) start--;
+  for (let b = start; time(b) + shift <= end + 500; b++) {
     beats.push(time(b) + shift);
+    accents.push(downbeats.has(b));
+  }
   return {
     level,
     bpm,
     notes,
     beats,
+    accents,
     skillTimes: skillTimes.map((t) => t + shift),
     duration: end + 1100,
   };

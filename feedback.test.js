@@ -99,6 +99,8 @@ test("all sounds have bounded samples and decay to silence", () => {
   for (const kind of [
     "empty",
     "beat",
+    "accent",
+    "click",
     "menu",
     "tap",
     "head",
