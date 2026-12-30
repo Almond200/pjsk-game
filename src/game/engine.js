@@ -12,7 +12,27 @@ export function judge(type, error) {
   const index = windows[type].findIndex((ms) => Math.abs(error) <= ms);
   return index === -1 ? 4 : index;
 }
+function interpolate(path, t, key) {
+  let lo = 0,
+    hi = path.length - 1;
+  while (hi - lo > 1) {
+    const mid = (hi + lo) >> 1;
+    if (path[mid].t <= t) lo = mid;
+    else hi = mid;
+  }
+  const a = path[lo],
+    b = path[hi];
+  if (t <= a.t) return a[key];
+  if (t >= b.t) return b[key];
+  const u = (t - a.t) / (b.t - a.t);
+  const q = a.curve === 1 ? u * u : a.curve === -1 ? u * (2 - u) : u;
+  return a[key] + q * (b[key] - a[key]);
+}
+export function widthAt(n, t) {
+  return n.path ? interpolate(n.path, t, "width") : n.width;
+}
 export function position(hold, t) {
+  if (hold.path) return interpolate(hold.path, t, "x");
   return (
     hold.x +
     ((hold.to ?? hold.x) - hold.x) *
@@ -26,6 +46,12 @@ function weight(n) {
 }
 function expand(n, step) {
   if (n.kind !== "hold") return [n];
+  if (n.parts)
+    return n.parts.map((p) =>
+      p.kind === "tick"
+        ? { ...p, x: position(n, p.t), width: widthAt(n, p.t) }
+        : p,
+    );
   const parts = [{ ...n, kind: "head" }];
   for (let t = n.t + step; t < n.end; t += step)
     parts.push({ kind: "tick", x: position(n, t), width: n.width, t });
@@ -67,7 +93,13 @@ export class Run {
     this.counts = grades.map(() => 0);
     this.effects = [];
     this.events = team
-      ? schedule(team, this.notes[0].t, this.notes.at(-1).t)
+      ? schedule(
+          team,
+          this.notes[0].t,
+          this.notes.at(-1).t,
+          Math.random,
+          chart.skillTimes,
+        )
       : [];
     this.next = 0;
     this.early = this.late = 0;

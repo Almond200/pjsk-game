@@ -51,7 +51,7 @@ export const skills = {
   },
 };
 export const defaultTeam = ["score", "heal", "perfect", "lock", "combo"];
-export function schedule(team, first, last, random = Math.random) {
+export function schedule(team, first, last, random = Math.random, markers) {
   if (!team) return [];
   const order = [0, 1, 2, 3, 4];
   for (let i = 4; i > 0; i--) {
@@ -62,12 +62,14 @@ export function schedule(team, first, last, random = Math.random) {
   const start = Math.max(0, first - 300);
   const interval = (last + 250 - start) / 6;
   return order.map((slot, i) => {
-    const t = start + i * interval;
+    const timed = markers?.length === order.length;
+    const t = timed ? markers[i] : start + i * interval;
     return {
       slot,
       key: team[slot],
       t,
-      end: t + Math.min(5000, interval),
+      end:
+        t + Math.min(5000, timed ? (markers[i + 1] ?? Infinity) - t : interval),
       encore: i === 5,
     };
   });

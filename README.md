@@ -42,3 +42,18 @@ in the HTML Service iframe. It does not run Express or require Drive or
 Sheets access. Fullscreen availability and persistent preferences depend on
 the iframe and browser settings. Keep developing in Git and rebuild the ZIP
 for each release. See [Google's web app guide](https://developers.google.com/apps-script/guides/web).
+
+## Regional chart library
+
+The client merges the JP snapshot with a pinned [chart checkout](https://github.com/Almond200/pjsk-charts/tree/6e7930bdc16b667ae10395bd59014803e0af00cc). Start show downloads one SUS file from raw.githubusercontent.com. Allow network access in Pages and Apps Script. The source contains no recordings. The 3,932 JP and 131 CN charts use the original regional IDs for download. CN versions sharing a JP ID use that number plus 100000 for local saves.
+
+To refresh, place the musics, musicArtists and musicDifficulties JSON files from [JP](https://github.com/Sekai-World/sekai-master-db-diff) and [CN](https://github.com/Sekai-World/sekai-master-db-cn-diff) master data in a metadata folder with names like jpmusics and cnmusicDifficulties (no extension). Run from the app root with a clean chart checkout.
+
+```sh
+python3 scripts/chart-index.py ../pjsk-charts ../metadata
+node scripts/check-charts.mjs ../pjsk-charts
+npm test
+npm run build:apps
+```
+
+The checker loads every indexed difficulty into the engine and checks lanes, timing and the six skill triggers. In this snapshot 4,007 of 4,063 judgment totals matched regional master data. The remaining 56 can differ in maximum combo. Visual scroll speed changes in SUS are currently ignored.

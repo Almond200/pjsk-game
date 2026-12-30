@@ -2,7 +2,7 @@
 
 Choose Test at the start of the library, then Select, choose effects and tap Start show. Use two fingers
 for pairs. There is one original 25-second exercise with a 120 BPM click.
-The JP entries contain metadata only. The blue language icon changes titles
+Choose Ready to browse the playable catalog. Start show loads the selected SUS chart over the network. Playback uses timing clicks and hit sounds without recordings. The blue language icon changes titles
 and title sorting. Search accepts either title or the Japanese reading.
 
 ## Input and judgment
@@ -54,7 +54,7 @@ At zero, practice continues without healing. Life and score reset on retry.
 ## Structure
 
 - src/game/engine.js handles timestamped inputs and scoring without a DOM.
-- src/game/practice.js is the sole chart. Times are milliseconds and positions
+- src/game/practice.js supplies Test. src/sus.js converts regional charts. Times are milliseconds and positions
   are lane centers. A hold interpolates from x to to over t through end.
 - src/game/stage.js draws projected lanes, notes and feedback.
 - src/game/play.js owns the input listeners, Web Audio clicks and lifecycle.
@@ -65,9 +65,7 @@ At zero, practice continues without healing. Life and score reset on retry.
 Pick one effect per slot. Choices and best scores are saved on this device.
 Choose No effect in all five slots for raw judgments. Following the
 [solo rules](https://pjsekai.com/?c838d13f6d), each slot activates once in
-random order and the leader repeats. This implementation spaces the six
-activations evenly from 300 ms before the first note through 250 ms after
-the last one. Each lasts up to five seconds, shortened to avoid overlap.
+random order and the leader repeats. SUS charts use the six distinct channel 10 skill markers in tempo-adjusted order. Test and local JSON charts space activations evenly. Each lasts up to five seconds, shortened to avoid overlap.
 The HUD identifies the active slot, effect and score bonus.
 
 The [skills reference](https://www.sekaipedia.org/wiki/Skills) informs these
@@ -118,7 +116,7 @@ critical note. Only single-tempo charts are supported.
 
 Each batch is checked before writing. Duplicate keys within a batch are
 rejected. Replacing a saved chart requires confirmation. **Ready** shows
-locally playable entries and enables only imported difficulties plus Test.
+playable difficulties including the regional catalog and Test. Local imports take priority over the regional version on this device.
 Imports use IndexedDB on this browser and site. Keep the files as backups.
 They do not sync between GitHub Pages and Apps Script, and clearing site
 data erases them. This importer does not read images, links or audio.

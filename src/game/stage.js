@@ -1,5 +1,5 @@
 import { laneIndex, travelTime } from "./options.js";
-import { grades, position } from "./engine.js";
+import { grades, position, widthAt } from "./engine.js";
 const mint = "#6fe0be",
   pink = "#ff90b4",
   ice = "#e2eaff",
@@ -74,8 +74,15 @@ export function draw(ctx, run, time, settings, preview = false) {
       i === 0 || i === 12 ? 3 : 1,
     );
   const beat = 60000 / run.chart.bpm;
-  for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
-    strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
+  if (run.chart.beats) {
+    for (const t of run.chart.beats) {
+      if (t > time + travel) break;
+      if (t >= time)
+        strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
+    }
+  } else
+    for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
+      strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
   // Each active finger illuminates one lane, behind all notes.
   if (glow) {
     const held = new Set([...run.hands.values()].map((p) => laneIndex(p.x)));
@@ -107,24 +114,34 @@ export function draw(ctx, run, time, settings, preview = false) {
     if (time > n.end) continue;
     const a = Math.max(time, n.t),
       b = Math.min(time + travel, n.end);
+    const width = widthAt(n, a);
     const edge = (t, side) =>
-      point(position(n, t) + (side * n.width) / 2, t - time);
+      point(position(n, t) + (side * widthAt(n, t)) / 2, t - time);
     // Project intermediate points too so slide markers stay on the ribbon.
     const segments =
-      n.to != null && n.to !== n.x ? Math.max(1, Math.ceil((b - a) / 65)) : 1;
+      n.path || (n.to != null && n.to !== n.x)
+        ? Math.max(1, Math.ceil((b - a) / 65))
+        : 1;
     const side = (sign) =>
       Array.from({ length: segments + 1 }, (_, i) =>
         edge(a + ((b - a) * i) / segments, sign),
       );
     const left = side(-1),
       right = side(1);
+    if (n.guide) {
+      ctx.save();
+      ctx.globalAlpha = settings.guide / 100;
+      shape([...left, ...right.reverse()], "#91bcff77");
+      ctx.restore();
+      continue;
+    }
     shape([...left, ...right.reverse()], "#60dabb77");
     shape(left, mint, 2);
     shape(right, mint, 2);
     if (a === time && glow) {
       const center = position(n, a);
       for (const finger of run.hands.values()) {
-        if (Math.abs(finger.x - center) > n.width / 2 + 1) continue;
+        if (Math.abs(finger.x - center) > width / 2 + 1) continue;
         const [x, y] = point(center, 0);
         ctx.save();
         ctx.globalAlpha = full ? 0.85 : 0.55;
@@ -136,7 +153,7 @@ export function draw(ctx, run, time, settings, preview = false) {
         ctx.ellipse(
           x,
           y,
-          n.width * unit * 0.47,
+          width * unit * 0.47,
           size * (0.23 + 0.05 * Math.cos(time / 65)),
           0,
           0,
@@ -147,7 +164,7 @@ export function draw(ctx, run, time, settings, preview = false) {
           for (let j = 0; j < 6; j++) {
             const phase = (time / 420 + j / 6) % 1;
             ctx.globalAlpha = (1 - phase) * 0.9;
-            const cx = x + Math.sin(j * 14) * n.width * unit * 0.4;
+            const cx = x + Math.sin(j * 14) * width * unit * 0.4;
             const cy = y - phase * size * 1.7;
             shape(
               [
@@ -164,8 +181,8 @@ export function draw(ctx, run, time, settings, preview = false) {
     }
     if (a === time)
       strip(
-        position(n, a) - n.width / 2,
-        position(n, a) + n.width / 2,
+        position(n, a) - width / 2,
+        position(n, a) + width / 2,
         6,
         -6,
         mint,

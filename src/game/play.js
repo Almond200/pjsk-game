@@ -9,6 +9,7 @@ export function play(original, show) {
   const chart = prepareChart(original, settings);
   const beat = 60000 / chart.bpm;
   const scheduled = new Set();
+  let beatIndex = 0;
   let nextBeat = 0,
     lastFrame = -Infinity;
   if (
@@ -166,7 +167,9 @@ export function play(original, show) {
           node.onended = () => scheduled.delete(node);
         }
       }
-      nextBeat += beat;
+      nextBeat = chart.beats
+        ? (chart.beats[++beatIndex] ?? Infinity)
+        : nextBeat + beat;
     }
     if (settings.refresh === "60 FPS" && elapsed - lastFrame < 15.5) {
       frame = requestAnimationFrame(step);
@@ -208,7 +211,10 @@ export function play(original, show) {
     sheet.className = "sheet";
     sheet.hidden = true;
     sound.unlock();
-    nextBeat = Math.ceil(elapsed / beat) * beat;
+    if (chart.beats) {
+      beatIndex = chart.beats.findIndex((t) => t >= elapsed);
+      nextBeat = chart.beats[beatIndex] ?? Infinity;
+    } else nextBeat = Math.ceil(elapsed / beat) * beat;
     lastFrame = -Infinity;
     start = performance.now() - elapsed;
     step();

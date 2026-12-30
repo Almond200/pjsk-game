@@ -1,3 +1,5 @@
+import { library, chartPath, downloadChart } from "./library.js";
+import { sound } from "./game/sound.js";
 import { setupOptions } from "./settings.js";
 import { defaultTeam, skills } from "./game/team.js";
 import { chartKey, chartStore, readCharts } from "./charts.js";
@@ -130,14 +132,14 @@ function jacket(s) {
   return `<div lang="${language}" class="cover" style="background:#${palette[(Math.abs(s.id) - 1) % palette.length]}"><strong style="font-size:${size}cqi">${escapeText(s.title)}</strong></div>`;
 }
 const charts = new Map([[chartKey(practice.id, 3), testChart]]);
-const currentChart = () => charts.get(chartKey(song?.id, state.difficulty));
+const currentChart = () => song && playable(song, state.difficulty);
 function playable(s, i) {
-  return charts.has(chartKey(s.id, i));
+  return charts.has(chartKey(s.id, i)) || !!chartPath(s, i);
 }
 function syncDifficulty() {
   if (!song) return;
   if (song.id === practice.id) state.difficulty = 3;
-  if (state.category === "Ready" && !currentChart())
+  if ((state.category === "Ready" || song.region) && !currentChart())
     state.difficulty = song.levels.findIndex((_, i) => playable(song, i));
 }
 function render(reset = false) {
@@ -170,7 +172,7 @@ function render(reset = false) {
         (s, i) => `<button data-index="${i}" aria-pressed="${s === song}">
  ${jacket(s)}<b>${s.levels[state.difficulty] || "–"}</b>
  ${list ? "<span>" + escapeText(s.artist) + "</span>" : ""}
- <small>${state.favorites.has(s.id) ? icon("heart") : ""}${!s.selectable ? icon("lock-keyhole") : charts.has(chartKey(s.id, state.difficulty)) ? "▶" : ""}</small></button>`,
+ <small>${state.favorites.has(s.id) ? icon("heart") : ""}${!s.selectable ? icon("lock-keyhole") : playable(s, state.difficulty) ? "▶" : ""}</small></button>`,
       )
       .join("") || "<p>No matches. Try another search or filter.</p>";
   if (reset) grid.scrollTop = 0;
@@ -188,7 +190,7 @@ function details() {
     phone.innerHTML = `<div class="hero">${jacket(song)}</div>
  <div class="meta"><div><h2>${escapeText(song.title)}</h2>${escapeText(song.artist)}</div>
  <button id="save" aria-pressed="${saved}" aria-label="Favorite">${icon("heart")}</button></div>
- <div class="stats">${icon("music")} ${song.id === practice.id ? "Practice" : language === "en" ? (song.unofficial ? "EN · unofficial" : "EN") : "JP"} &nbsp; / &nbsp; ${Object.keys(
+ <div class="stats">${icon("music")} ${song.id === practice.id ? "Practice" : song.region === "cn" ? "CN" : language === "en" ? (song.unofficial ? "EN · unofficial" : "EN") : "JP"} &nbsp; / &nbsp; ${Object.keys(
    tags,
  )
    .filter((t) => song.tags.includes(tags[t]))
@@ -245,10 +247,27 @@ function level(i) {
   render();
   focusSong(song);
 }
-phone.onclick = (e) => {
+phone.onclick = async (e) => {
   const b = e.target.closest("button");
   if (b?.id === "launch" && review && currentChart() && !$("#play")) {
-    play(currentChart(), {
+    if (b.disabled) return;
+    sound.unlock();
+    b.disabled = true;
+    b.textContent = "Loading…";
+    const key = chartKey(song.id, state.difficulty);
+    let chart = charts.get(key);
+    try {
+      chart ??= await downloadChart(song, state.difficulty);
+    } catch (error) {
+      console.error(error);
+      b.disabled = false;
+      b.textContent = "Load failed · Retry";
+      return;
+    }
+    if (!b.isConnected || !review || $("#play")) return;
+    b.disabled = false;
+    b.textContent = "Start show";
+    play(chart, {
       title: song.title,
       artist: song.artist,
       jacket: jacket(song),
@@ -401,7 +420,7 @@ const request = window.embeddedSongs
     : fetch("/api/songs").then((r) => r.json());
 request
   .then(async (data) => {
-    catalog = [practice, ...data.songs].map((s) => ({
+    catalog = [practice, ...library(data.songs)].map((s) => ({
       ...s,
       original: s.title,
       selectable: data.allowPreview,

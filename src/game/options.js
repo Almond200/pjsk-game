@@ -54,13 +54,14 @@ export function options(saved = {}) {
 export const travelTime = (speed) => 1550 * Math.pow(0.78, speed - 8);
 export function prepareChart(chart, settings) {
   if (!settings.mirror) return chart;
+  const flip = (p) =>
+    p.x == null ? p : { ...p, x: 12 - p.x, ...(p.dir ? { dir: -p.dir } : {}) };
   return {
     ...chart,
     notes: chart.notes.map((n) => ({
-      ...n,
-      x: 12 - n.x,
+      ...flip(n),
+      ...(n.path ? { path: n.path.map(flip), parts: n.parts.map(flip) } : {}),
       ...(n.to != null ? { to: 12 - n.to } : {}),
-      ...(n.dir ? { dir: -n.dir } : {}),
     })),
   };
 }
