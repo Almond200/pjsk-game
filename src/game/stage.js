@@ -21,7 +21,7 @@ export function ribbonTimes(n, start, end) {
       b = path[i].t;
     if (a >= end) break;
     if (b <= start || b <= a) continue;
-    const steps = Math.max(path[i - 1].curve ? 8 : 1, Math.ceil((b - a) / 32));
+    const steps = Math.max(path[i - 1].curve ? 20 : 1, Math.ceil((b - a) / 16));
     const step = (b - a) / steps;
     for (
       let j = Math.max(1, Math.floor((start - a) / step) + 1);
@@ -37,6 +37,29 @@ export function ribbonTimes(n, start, end) {
   times.push(end);
   return times;
 }
+// Round each pair of edges by the same fraction so they stay aligned
+// through width changes. Never move the head, tail or clipped endpoints.
+export function ribbonEdge(ctx, edge, opposite, radius) {
+  ctx.lineTo(...edge[0]);
+  for (let i = 1; i < edge.length - 1; i++) {
+    const [x, y] = edge[i];
+    const inset = (j) => {
+      const dx = edge[j][0] - x,
+        dy = edge[j][1] - y;
+      const span = Math.max(
+        Math.abs(dx),
+        Math.abs(dy),
+        Math.abs(opposite[j][0] - opposite[i][0]),
+      );
+      const fraction = Math.min(0.48, radius / Math.max(1, span));
+      return [x + dx * fraction, y + dy * fraction];
+    };
+    ctx.lineTo(...inset(i - 1));
+    ctx.quadraticCurveTo(x, y, ...inset(i + 1));
+  }
+  ctx.lineTo(...edge.at(-1));
+}
+
 const flexible = { horizon: 0.1, hitLine: 0.81, farScale: 0.24 };
 
 // Preserve some motion at the far end so rapid runs stay distinguishable.
@@ -84,6 +107,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   }
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, "#101420");
+  sky.addColorStop(horizon, "#15192a");
   sky.addColorStop(0.55, "#383455");
   sky.addColorStop(1, "#152539");
   ctx.fillStyle = sky;
@@ -138,7 +162,7 @@ export function draw(ctx, run, time, settings, preview = false) {
       Math.max(1, size * 0.075),
     );
   // Each active finger illuminates one lane, behind all notes.
-  if (glow) {
+  if (glow && settings.flashes) {
     const held = new Set([...run.hands.values()].map((p) => laneIndex(p.x)));
     const light = ctx.createLinearGradient(
       0,
@@ -178,16 +202,34 @@ export function draw(ctx, run, time, settings, preview = false) {
     const side = (sign) => times.map((t) => edge(t, sign));
     const left = side(-1),
       right = side(1);
+    const radius = size * 0.38;
+    ctx.beginPath();
+    ribbonEdge(ctx, left, right, radius);
+    right.reverse();
+    left.reverse();
+    ribbonEdge(ctx, right, left, radius);
+    ctx.closePath();
+    ctx.fillStyle = n.guide ? "#91bcff77" : "#60dabb77";
+    if (n.guide) ctx.globalAlpha = settings.guide / 100;
+    ctx.fill();
     if (n.guide) {
-      ctx.save();
-      ctx.globalAlpha = settings.guide / 100;
-      shape([...left, ...right.reverse()], "#91bcff77");
-      ctx.restore();
+      ctx.globalAlpha = settings.ribbon / 100;
       continue;
     }
-    shape([...left, ...right.reverse()], "#60dabb77");
-    shape(left, mint, 2);
-    shape(right, mint, 2);
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1.25, size * 0.045);
+    ctx.strokeStyle = mint;
+    for (const [edge, opposite] of [
+      [left, right],
+      [right, left],
+    ]) {
+      ctx.beginPath();
+      ribbonEdge(ctx, edge, opposite, radius);
+      ctx.stroke();
+    }
+    ctx.restore();
     if (a === time && glow) {
       const center = position(n, a);
       for (const finger of run.hands.values()) {
@@ -337,6 +379,17 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.restore();
   }
   ctx.restore();
+  // Blend the spawn edge into the same sky color, keeping the HUD crisp.
+  const top = horizon * h;
+  const depth = h * 0.055;
+  const haze = ctx.createLinearGradient(0, top, 0, top + depth);
+  const rgb = [21, 25, 42]
+    .map((c) => Math.round((c * settings.brightness) / 100))
+    .join(",");
+  haze.addColorStop(0, "rgba(" + rgb + ",1)");
+  haze.addColorStop(1, "rgba(" + rgb + ",0)");
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, top - 2, w, depth + 2);
   if (glow)
     for (const e of run.effects) {
       if (e.g > 2) continue;
@@ -416,8 +469,12 @@ export function draw(ctx, run, time, settings, preview = false) {
   const e = run.effects.at(-1);
   if (e && (!preview || e.g !== 4)) {
     const text = grades[e.g].toUpperCase();
-    const px = size * 1.2;
+    const age = Math.max(0, time - e.t);
+    const animated = settings.judgmentMotion && full;
+    const pop = animated ? 0.13 * Math.max(0, 1 - age / 115) : 0;
+    const px = size * (1.2 + pop);
     ctx.save();
+    if (animated) ctx.globalAlpha = Math.max(0, Math.min(1, (480 - age) / 120));
     ctx.textAlign = "center";
     ctx.font = "900 " + px + 'px "Nunito Variable", sans-serif';
     ctx.lineJoin = "round";
@@ -458,7 +515,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   }
   if (!preview && time < 2000)
     label(String(Math.ceil((2000 - time) / 500)), w / 2, h * 0.48, size * 2);
-  if (run.combo && !preview) {
+  if (run.combo && settings.combo && !preview) {
     const x = w * (settings.fixedAspect ? 0.85 : 0.886),
       y = h * 0.384;
     const pulse = full
@@ -471,13 +528,25 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.save();
     ctx.shadowColor = ap ? "#9aeaff" : "#090a18";
     ctx.shadowBlur = full ? size * 0.38 : 0;
+    let numberColor = "white";
+    if (ap) {
+      numberColor = ctx.createLinearGradient(
+        x - size * 1.3,
+        y - size,
+        x + size * 1.3,
+        y + size,
+      );
+      perfectStops.forEach((color, i) =>
+        numberColor.addColorStop(i / (perfectStops.length - 1), color),
+      );
+    }
     label("COMBO", x, y - size * 0.78, size * 0.56, ap ? mint : ice);
     label(
       String(run.combo),
       x,
       y + size * 0.83,
       Math.min(size * (1.78 + pulse), w * 0.075),
-      ap ? "#cbfff2" : "white",
+      numberColor,
     );
     ctx.restore();
   }

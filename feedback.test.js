@@ -201,3 +201,42 @@ test("fixed frame preserves reference landmarks and touch centers at every scale
     }
   }
 });
+
+test("ribbon rounding keeps both sides aligned through tight turns and changing width", async () => {
+  const { ribbonEdge } = await import("./src/game/stage.js");
+  const left = [
+    [10, 100],
+    [65, 50],
+    [5, 49],
+    [15, 0],
+  ];
+  const right = [
+    [90, 100],
+    [68, 50],
+    [25, 49],
+    [85, 0],
+  ];
+  function trace(edge, other) {
+    const points = [];
+    ribbonEdge(
+      {
+        lineTo: (x, y) => points.push([x, y]),
+        quadraticCurveTo: (cx, cy, x, y) => points.push([cx, cy], [x, y]),
+      },
+      edge,
+      other,
+      15,
+    );
+    assert.deepEqual(points[0], edge[0]);
+    assert.deepEqual(points.at(-1), edge.at(-1));
+    return points;
+  }
+  const a = trace(left, right),
+    b = trace(right, left);
+  assert.equal(a.length, 8);
+  a.forEach(([x, y], i) => {
+    assert.equal(y, b[i][1]);
+    assert.ok(x < b[i][0]);
+    if (i) assert.ok(y <= a[i - 1][1]);
+  });
+});

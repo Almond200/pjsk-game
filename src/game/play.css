@@ -16,7 +16,7 @@
   inset: 0;
   container-type: inline-size;
   transform: scale(var(--screen-scale, 1));
-  background: #121626;
+  background: #080b14;
   overflow: hidden;
 }
 #play.fixed-aspect .playfield {
@@ -34,6 +34,10 @@
     0 0.04em 0 #344563;
 }
 #play canvas {
+  mask-image:
+    linear-gradient(to right, transparent, black 5%, black 95%, transparent),
+    linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
+  mask-composite: intersect;
   width: 100%;
   height: 100%;
   display: block;
@@ -158,10 +162,48 @@
 }
 #play #skill {
   position: absolute;
-  top: 110%;
+  top: 118%;
   left: 0;
-  font-size: 0.8em;
-  color: #b1f2da;
+  font-size: clamp(10px, 1.4cqw, 18px);
+  text-transform: none;
+  padding: 0.42em 0.75em 0.35em;
+  border-radius: 0.25em 0.65em 0.65em 0.25em;
+  border-left: 0.24em solid var(--card);
+  background: linear-gradient(110deg, #0b1026f5, #141a31dc);
+  color: var(--card);
+}
+#play .skillTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+#play .skillSlot {
+  font-size: 0.78em;
+  text-transform: uppercase;
+  background: var(--card);
+  color: #11162a;
+  border-radius: 0.3em;
+  padding: 0.1em 0.42em;
+  text-shadow: none;
+}
+#play .skillTitle strong {
+  font-size: 1.14em;
+  font-weight: 900;
+}
+#play .skillDetail {
+  color: white;
+  margin-top: 0.18em;
+  font-size: 0.93em;
+}
+@container (max-width:650px) {
+  #play #skill {
+    max-width: 32cqw;
+    font-size: clamp(8px, 1.65cqw, 10px);
+  }
+  #play .skillTitle {
+    flex-wrap: wrap;
+    gap: 0.25em;
+  }
 }
 #play .sheet small {
   position: static;
@@ -384,6 +426,10 @@
   }
 }
 #play canvas {
+  mask-image:
+    linear-gradient(to right, transparent, black 5%, black 95%, transparent),
+    linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
+  mask-composite: intersect;
   -webkit-tap-highlight-color: transparent;
 }
 #play .outro {
@@ -404,5 +450,110 @@
 @media (prefers-reduced-motion: reduce) {
   #play .outro {
     animation: none;
+  }
+}
+
+#play .scorePanel {
+  display: grid;
+  grid-template-columns: 2.5em 1fr;
+  align-items: center;
+  column-gap: 0.65em;
+  width: min(34cqw, 420px);
+  padding-top: 0.6em;
+}
+#play .scoreBadge {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  height: 1.5em;
+  border-radius: 0.3em;
+  font-size: 1.65em;
+  color: #c4cee3;
+  background: #192339;
+  border: 1px solid currentColor;
+  box-shadow: inset 0 0 0.45em #ffffff20;
+}
+#play .scoreBadge[data-rank="C"] {
+  color: #71efdb;
+}
+#play .scoreBadge[data-rank="B"] {
+  color: #82bbff;
+}
+#play .scoreBadge[data-rank="A"] {
+  color: #f3adff;
+}
+#play .scoreBadge[data-rank="S"] {
+  color: #ffdf86;
+}
+#play .scoreBar {
+  position: relative;
+  height: 0.56em;
+  margin-top: 0.4em;
+  border-radius: 1em;
+  background: #30394f;
+  box-shadow: 0 0 0 1px #b3c4de;
+}
+#play .scoreFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #54dace, #a2f8ed 68%, #ffde8c);
+  transform-origin: left;
+}
+#play .scoreBar span {
+  position: absolute;
+  bottom: 100%;
+  transform: translateX(-50%);
+  font-size: 0.82em;
+  color: #cfdaec;
+}
+#play .scoreBar span::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: 0.7em;
+  width: 1px;
+  background: currentColor;
+}
+#play .scoreBar .reached {
+  color: #ffe399;
+}
+#play .scoreValue {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  font-size: 0.8em;
+  white-space: nowrap;
+  margin-top: 0.15em;
+}
+#play .scoreValue #points {
+  font-size: 1.7em;
+}
+#play .scoreGain {
+  color: #99f6dc;
+}
+#play #skill:not(:empty)::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 3px;
+  background: currentColor;
+  transform: scaleX(var(--remaining));
+  transform-origin: left;
+}
+@container (max-width: 620px) {
+  #play .scorePanel {
+    width: 42cqw;
+  }
+  #play .scoreValue {
+    font-size: 0;
+  }
+  #play .scoreValue #points {
+    font-size: clamp(12px, 2.6cqw, 16px);
+  }
+  #play .scoreGain {
+    font-size: 10px;
+    margin-left: 4px;
   }
 }

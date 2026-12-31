@@ -78,6 +78,7 @@ export function updateSkill(run, t) {
   while (run.events[run.next]?.t <= t) {
     const event = run.events[run.next++];
     const skill = skills[event.key];
+    const before = run.life;
     if (skill.heal && run.life > 0) {
       run.life = Math.min(2000, run.life + skill.heal);
     }
@@ -89,7 +90,7 @@ export function updateSkill(run, t) {
         : event.key === "combo"
           ? 140
           : skill.bonus;
-    run.skill = { ...event, ...skill, bonus };
+    run.skill = { ...event, ...skill, bonus, restored: run.life - before };
   }
   if (run.skill?.end <= t) run.skill = null;
 }
@@ -103,4 +104,12 @@ export function skillHit(run, t, grade) {
     grade,
     multiplier: s.perfect && grade !== 0 ? 1 : 1 + s.bonus / 100,
   };
+}
+
+export function skillDetails(skill) {
+  const score =
+    "+" + skill.bonus + "% " + (skill.perfect ? "Perfect score" : "score");
+  if (skill.heal) return "+" + skill.restored + " life · " + score;
+  if (skill.key === "lock") return "Bad or better → Perfect · " + score;
+  return score;
 }

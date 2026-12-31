@@ -1,3 +1,5 @@
+import { skillDetails } from "./team.js";
+import { scorePanel, scoreRank, scoreLimit } from "./score.js";
 import { gradeColors, perfectStops, timingColors } from "./judgment.js";
 import { prepareChart, touchLane } from "./options.js";
 import { sound } from "./sound.js";
@@ -26,7 +28,11 @@ export function play(original, show) {
   root.classList.toggle("fixed-aspect", settings.fixedAspect);
   root.style.setProperty("--screen-scale", settings.screenSize / 100);
   root.innerHTML = `<div class="playfield"><canvas aria-label="Touch rhythm lanes"></canvas>
- <div class="hud"><div>Score <b id="points"></b></div><span id="skill"></span><div>Life <b id="life"></b><meter aria-label="Life" min="0" max="1000" value="1000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
+ <div class="hud"><div class="scorePanel">
+   <span class="scoreBadge"></span>
+   <div class="scoreBar" role="meter" aria-label="Score" aria-valuemin="0" aria-valuemax="${scoreLimit}"><i class="scoreFill"></i></div>
+   <div class="scoreValue">Score <b id="points"></b><span class="scoreGain"></span></div>
+ </div><div id="skill" hidden><div class="skillTitle"><span class="skillSlot"></span><strong></strong></div><div class="skillDetail"></div></div><div>Life <b id="life"></b><meter aria-label="Life" min="0" max="1000" value="1000"></meter></div><button aria-label="Pause"><span class="pause-icon"></span></button></div>
  <progress max="${endTime}"></progress><div class="outro" hidden></div></div><div class="sheet"></div>`;
   const library = document.querySelectorAll("body > header,body > main");
   for (const el of library) el.inert = true;
@@ -35,7 +41,7 @@ export function play(original, show) {
   const canvas = find("canvas"),
     ctx = canvas.getContext("2d"),
     sheet = find(".sheet");
-  const points = find("#points"),
+  const updateScore = scorePanel(root, settings),
     life = find("#life"),
     meter = find("meter"),
     skillLabel = find("#skill"),
@@ -43,7 +49,9 @@ export function play(original, show) {
     outro = find(".outro");
   const controller = new AbortController();
   const opts = { signal: controller.signal };
-  let introTimer,
+  let currentSkill,
+    currentBonus,
+    introTimer,
     run,
     frame,
     start,
@@ -90,9 +98,9 @@ export function play(original, show) {
     outro.hidden = true;
     run = new Run(chart, show.team);
     updateLife();
-    points.textContent = "0000000";
+    updateScore(0, 0);
     progress.value = 0;
-    skillLabel.textContent = "";
+    skillLabel.hidden = true;
     run.onHit = (kind) => {
       sound.play(kind, settings);
       if (settings.haptic && kind !== "empty" && kind !== "tick")
@@ -172,16 +180,7 @@ export function play(original, show) {
     const accuracy =
       (result.counts[0] + 0.7 * result.counts[1] + 0.5 * result.counts[2]) /
       result.total;
-    const rank =
-      accuracy >= 0.95
-        ? "S"
-        : accuracy >= 0.85
-          ? "A"
-          : accuracy >= 0.7
-            ? "B"
-            : accuracy >= 0.5
-              ? "C"
-              : "D";
+    const rank = scoreRank(result.score);
     sheet.hidden = false;
     const timed = result.early + result.late;
     const split = timed ? (100 * result.early) / timed : 0;
@@ -236,22 +235,29 @@ export function play(original, show) {
     lastFrame = elapsed;
     draw(ctx, run, elapsed - settings.offset, settings);
     const skill = settings.skills && run.skill;
-    const text =
-      skill && skill.key !== "off"
-        ? (skill.encore
-            ? "Encore"
-            : skill.slot === 0
-              ? "Leader"
-              : "Card " + (skill.slot + 1)) +
-          " · " +
-          skill.name +
-          " +" +
-          skill.bonus +
-          "%"
-        : "";
-    if (skillLabel.textContent !== text) skillLabel.textContent = text;
-    const score = String(run.score).padStart(7, "0");
-    if (points.textContent !== score) points.textContent = score;
+    const visible = Boolean(skill && skill.key !== "off");
+    if (skillLabel.hidden !== !visible) skillLabel.hidden = !visible;
+    if (visible) {
+      if (skill !== currentSkill || currentBonus !== skill.bonus) {
+        currentBonus = skill.bonus;
+        currentSkill = skill;
+        skillLabel.style.setProperty("--card", skill.color);
+        skillLabel.querySelector(".skillSlot").textContent = skill.encore
+          ? "Leader · Encore"
+          : skill.slot === 0
+            ? "Leader"
+            : "Card " + (skill.slot + 1);
+        skillLabel.querySelector("strong").textContent = skill.name;
+        skillLabel.querySelector(".skillDetail").textContent =
+          skillDetails(skill);
+      }
+      const remaining = (skill.end - now) / (skill.end - skill.t);
+      skillLabel.style.setProperty(
+        "--remaining",
+        Math.min(1, Math.max(0, remaining)),
+      );
+    }
+    updateScore(run.score, elapsed);
     updateLife();
     progress.value = elapsed;
     if (elapsed >= chart.duration && outro.hidden) {

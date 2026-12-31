@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Run } from "./src/game/engine.js";
-import { defaultTeam, schedule } from "./src/game/team.js";
+import { defaultTeam, schedule, skillDetails } from "./src/game/team.js";
 import { readCharts, validateChart } from "./src/charts.js";
 const chart = {
   level: 10,
@@ -133,3 +133,22 @@ for (const [key, perfect, great] of [
     assert.equal(r.score, great + perfect);
   });
 }
+
+test("skill descriptions distinguish capped recovery, score conditions and Perfect lock", () => {
+  const healer = playWith("heal");
+  healer.life = 1930;
+  healer.advance(2300);
+  assert.equal(skillDetails(healer.skill), "+70 life · +100% score");
+  healer.life = 0;
+  healer.advance(8000);
+  assert.equal(skillDetails(healer.skill), "+0 life · +100% score");
+  for (const [k, text] of [
+    ["perfect", "+130% Perfect score"],
+    ["lock", "Bad or better → Perfect · +100% score"],
+    ["score", "+120% score"],
+  ]) {
+    const r = playWith(k);
+    r.advance(2300);
+    assert.equal(skillDetails(r.skill), text);
+  }
+});
