@@ -131,3 +131,11 @@ export function setBackdrop(element, settings) {
   element.classList.toggle("plain", !settings.scenery);
   element.style.setProperty("--shade", 1 - settings.brightness / 100);
 }
+
+// Carry fractional refresh intervals forward, e.g. 90 Hz needs alternating
+// one- and two-frame gaps. Drop the backlog after a long stall.
+export function frameDeadline(now, due) {
+  const interval = 1000 / 60;
+  if (now < due - 1) return null;
+  return (now - due >= interval ? now : due) + interval;
+}

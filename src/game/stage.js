@@ -71,6 +71,8 @@ export function ribbonEdge(ctx, edge, opposite, radius) {
 export function laneDepth(progress) {
   return progress * (0.48 + 0.52 * progress);
 }
+// One road bitmap per canvas. The WeakMap releases it with the playfield.
+const roads = new WeakMap();
 export function draw(
   ctx,
   run,
@@ -126,7 +128,7 @@ export function draw(
   }
   // The static scene sits behind the transparent gameplay layer. Erase
   // the road independently so approaching notes keep their contrast.
-  ctx.clearRect(0, 0, w, h);
+  if (!w || !h) return;
   function fadeTop(top, depth) {
     ctx.save();
     ctx.globalCompositeOperation = "destination-out";
@@ -145,61 +147,105 @@ export function draw(
       color,
     );
   }
-  ctx.globalAlpha = settings.lanes / 100;
-  // Extrapolate the same straight rails through the bottom of the viewport.
-  const lower = (lane) => [
-    w / 2 +
-      (lane - 6) *
-        unit *
-        (1 + ((1 - farScale) * (1 - hitLine)) / (hitLine - horizon)),
+  const target = ctx;
+  const { canvas } = target;
+  const key = [
+    canvas.width,
+    canvas.height,
+    w,
     h,
-  ];
-  const road = ctx.createLinearGradient(0, horizon * h, 0, h);
-  road.addColorStop(0, "#111528a8");
-  road.addColorStop(hitLine, "#10132d94");
-  road.addColorStop(1, "#141b3840");
-  shape([point(0, travel), point(12, travel), lower(12), lower(0)], road);
-  for (let i = 0; i <= 12; i++)
-    shape(
-      [point(i, travel), lower(i)],
-      i % 3 ? "#ffffff14" : "#b4cafa48",
-      i === 0 || i === 12 ? 3 : 1,
-    );
-  const beat = 60000 / run.chart.bpm;
-  if (run.chart.beats) {
-    for (const t of run.chart.beats) {
-      if (t > time + travel) break;
-      if (t >= time)
-        strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
+    unit,
+    size,
+    horizon,
+    settings.lanes,
+    glow,
+    settings.cover,
+  ].join("/");
+  let cache = roads.get(canvas);
+  if (cache?.key !== key) {
+    const layer = document.createElement("canvas");
+    layer.width = canvas.width;
+    layer.height = canvas.height;
+    ctx = layer.getContext("2d");
+    ctx.setTransform(target.getTransform());
+    ctx.globalAlpha = settings.lanes / 100;
+    // Extrapolate the same straight rails through the bottom of the viewport.
+    const lower = (lane) => [
+      w / 2 +
+        (lane - 6) *
+          unit *
+          (1 + ((1 - farScale) * (1 - hitLine)) / (hitLine - horizon)),
+      h,
+    ];
+    const road = ctx.createLinearGradient(0, horizon * h, 0, h);
+    road.addColorStop(0, "#111528a8");
+    road.addColorStop(hitLine, "#10132d94");
+    road.addColorStop(1, "#141b3840");
+    shape([point(0, travel), point(12, travel), lower(12), lower(0)], road);
+    for (let i = 0; i <= 12; i++)
+      shape(
+        [point(i, travel), lower(i)],
+        i % 3 ? "#ffffff14" : "#b4cafa48",
+        i === 0 || i === 12 ? 3 : 1,
+      );
+    ctx.globalAlpha = 1;
+    fadeTop(horizon * h, (hitLine - horizon) * h * 0.36);
+    // Keep the twelve contact pads centered on the input line at every speed.
+    const pad = travel * 0.029;
+    if (glow) {
+      const shine = ctx.createLinearGradient(
+        0,
+        h * hitLine - size * 1.15,
+        0,
+        h * hitLine + size * 1.15,
+      );
+      shine.addColorStop(0, "#499aff00");
+      shine.addColorStop(0.5, "#9375ff64");
+      shine.addColorStop(1, "#499aff00");
+      strip(0, 12, 2 * pad, -2 * pad, shine);
     }
-  } else
-    for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
-      strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
-  ctx.globalAlpha = 1;
-  fadeTop(horizon * h, (hitLine - horizon) * h * 0.36);
-  // Keep the twelve contact pads centered on the input line at every speed.
-  const pad = travel * 0.029;
-  if (glow) {
-    const shine = ctx.createLinearGradient(
-      0,
-      h * hitLine - size * 1.15,
-      0,
-      h * hitLine + size * 1.15,
-    );
-    shine.addColorStop(0, "#499aff00");
-    shine.addColorStop(0.5, "#9375ff64");
-    shine.addColorStop(1, "#499aff00");
-    strip(0, 12, 2 * pad, -2 * pad, shine);
+    strip(0, 12, pad, -pad, "#131930de");
+    strip(0, 12, pad, pad * 0.85, "#c2d7ff");
+    strip(0, 12, -pad * 0.85, -pad, "#a2b8ff");
+    for (let lane = 1; lane < 12; lane++)
+      shape(
+        [point(lane, pad), point(lane, -pad)],
+        "#c7ddffa6",
+        Math.max(1, size * 0.075),
+      );
+
+    cache = { key, layer };
+    roads.set(canvas, cache);
+    ctx = target;
   }
-  strip(0, 12, pad, -pad, "#131930de");
-  strip(0, 12, pad, pad * 0.85, "#c2d7ff");
-  strip(0, 12, -pad * 0.85, -pad, "#a2b8ff");
-  for (let lane = 1; lane < 12; lane++)
-    shape(
-      [point(lane, pad), point(lane, -pad)],
-      "#c7ddffa6",
-      Math.max(1, size * 0.075),
-    );
+  ctx.save();
+  ctx.resetTransform();
+  ctx.globalCompositeOperation = "copy";
+  ctx.drawImage(cache.layer, 0, 0);
+  ctx.restore();
+  ctx.globalAlpha = settings.lanes / 100;
+  const beat = 60000 / run.chart.bpm;
+  function beatLine(t) {
+    const dt = (t - time) / travel;
+    if (dt < 0.029) return;
+    ctx.globalAlpha = (settings.lanes / 100) * Math.min(1, (1 - dt) * 6);
+    strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
+  }
+  const beats = run.chart.beats;
+  if (beats) {
+    let lo = 0,
+      hi = beats.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (beats[mid] < time) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; beats[i] <= time + travel; i++) beatLine(beats[i]);
+  } else {
+    for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
+      beatLine(t);
+  }
+  ctx.globalAlpha = 1;
   // Each active finger illuminates one lane, behind all notes.
   if (glow && settings.flashes) {
     const held = new Set([...run.hands.values()].map((p) => laneIndex(p.x)));

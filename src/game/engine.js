@@ -220,6 +220,12 @@ export class Run {
     }
     return best;
   }
+  // Restore resting contact without judging a new tap or carrying motion
+  // from the frozen countdown into the first live frame.
+  regrip(id, t, x, px, py) {
+    const p = { x, px, py, t };
+    this.hands.set(id, { x, last: p, path: [p], start: t });
+  }
   // px and py are CSS pixels. Keep recent motion so a resting finger can flick.
   input(action, id, t, x, px, py, threshold = 12) {
     const p = { x, px, py, t };
@@ -232,14 +238,16 @@ export class Run {
       this.contactPath(action === "down" ? null : previous, p);
     this.advance(t - 0.001);
     if (action === "down") {
-      this.hands.set(id, { x, last: p, path: [p], start: t });
+      this.regrip(id, t, x, px, py);
       const n = this.candidate(
         t,
         x,
         (n) => n.kind === "tap" || n.kind === "head",
       );
-      if (n) this.award(n, judge(n.kind, t - n.t), t);
-      else if (!touched) this.onHit?.("empty");
+      if (n) {
+        this.hands.get(id).tapAt = n.t;
+        this.award(n, judge(n.kind, t - n.t), t);
+      } else if (!touched) this.onHit?.("empty");
     } else {
       const hand = this.hands.get(id);
       if (!hand) return;
@@ -254,6 +262,18 @@ export class Run {
       if (!hand.path.length) hand.path.push(hand.last);
       hand.path.push(p);
       hand.last = p;
+      const release =
+        action === "up" &&
+        this.candidate(
+          t,
+          x,
+          (n) =>
+            n.kind === "release" &&
+            hand.start < n.t &&
+            hand.flickAt !== n.t &&
+            hand.tapAt !== n.t,
+        );
+      let flicked = false;
       if (moved)
         for (const a of hand.path) {
           const dx = px - a.px,
@@ -265,9 +285,18 @@ export class Run {
             (n) =>
               n.kind === "flick" &&
               n.t !== hand.flickAt &&
+              n.t !== hand.tapAt &&
               (!n.tail || t >= n.t - windows.flick[0]),
           );
           if (!n) continue;
+          // A normal lift can move a few pixels into a neighboring flick.
+          if (
+            release &&
+            Math.abs(x - release.x) <= release.width / 2 &&
+            Math.abs(a.x - n.x) > n.width / 2
+          )
+            continue;
+          flicked = true;
           const wrong = !!n.dir && dx * n.dir + up < 0;
           const g = judge("flick", t - n.t);
           this.award(n, wrong && g === 0 ? 1 : g, t, wrong && g === 0);
@@ -278,13 +307,8 @@ export class Run {
           break;
         }
       if (action === "up") {
-        const n = this.candidate(
-          t,
-          x,
-          (n) =>
-            n.kind === "release" && hand.start < n.t && hand.flickAt !== n.t,
-        );
-        if (n) this.award(n, judge("release", t - n.t), t);
+        if (release && !flicked)
+          this.award(release, judge("release", t - release.t), t);
         this.hands.delete(id);
       }
     }

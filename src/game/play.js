@@ -1,7 +1,13 @@
 import { skillDetails } from "./team.js";
 import { scorePanel, scoreRank, scoreLimit } from "./score.js";
 import { gradeColors, perfectStops, timingColors } from "./judgment.js";
-import { playBounds, prepareChart, touchLane, setBackdrop } from "./options.js";
+import {
+  frameDeadline,
+  playBounds,
+  prepareChart,
+  touchLane,
+  setBackdrop,
+} from "./options.js";
 import { sound } from "./sound.js";
 import { Run, grades } from "./engine.js";
 import { draw } from "./stage.js";
@@ -14,7 +20,7 @@ export function play(original, show) {
   const scheduled = new Set();
   let beatIndex = 0;
   let nextBeat = 0,
-    lastFrame = -Infinity;
+    nextFrame = -Infinity;
   if (
     settings.orientation &&
     document.fullscreenElement &&
@@ -132,7 +138,7 @@ export function play(original, show) {
     sheet.className = "sheet";
     sheet.hidden = false;
     sheet.innerHTML =
-      '<div><h2>Paused</h2><p>Touch a held lane again when you resume.</p><div class="actions"><button>Exit</button><button id="restart">Retry</button><button id="resume">Resume</button></div></div>';
+      '<div><h2>Paused</h2><p>Place your fingers back on holds during the countdown.</p><div class="actions"><button>Exit</button><button id="restart">Retry</button><button id="resume">Resume</button></div></div>';
     find(".actions button").onclick = show.exit;
     find("#restart").onclick = intro;
     find("#resume").onclick = countdown;
@@ -254,11 +260,15 @@ export function play(original, show) {
         ? (chart.beats[beatIndex] ?? Infinity)
         : nextBeat + beat;
     }
-    if (settings.refresh === "60 FPS" && elapsed - lastFrame < 15.5) {
+    const deadline =
+      settings.refresh === "60 FPS"
+        ? frameDeadline(frameTime, nextFrame)
+        : frameTime;
+    if (deadline === null) {
       frame = requestAnimationFrame(step);
       return;
     }
-    lastFrame = elapsed;
+    nextFrame = deadline;
     draw(ctx, run, elapsed - settings.offset, settings);
     const activated =
       run.skill && run.skill !== currentSkill && run.skill.key !== "off";
@@ -315,7 +325,7 @@ export function play(original, show) {
       beatIndex = Math.ceil(elapsed / beat);
       nextBeat = beatIndex * beat;
     }
-    lastFrame = -Infinity;
+    nextFrame = -Infinity;
     start = performance.now() - elapsed;
     step();
   }
@@ -340,12 +350,27 @@ export function play(original, show) {
     canvas.addEventListener(
       "pointer" + action,
       (e) => {
-        if (!active || elapsed >= chart.duration) return;
+        const counting = sheet.classList.contains("countdown");
+        if ((!active && !counting) || elapsed >= chart.duration) return;
         e.preventDefault();
         if (action === "down") canvas.setPointerCapture(e.pointerId);
         const rect = playBounds(canvas.getBoundingClientRect(), settings);
-        const samples = action === "move" && e.getCoalescedEvents?.();
-        for (const event of samples?.length ? samples : [e]) {
+        if (counting) {
+          if (action === "up" || action === "cancel")
+            run.hands.delete(e.pointerId);
+          else if (action === "down" || run.hands.has(e.pointerId))
+            run.regrip(
+              e.pointerId,
+              elapsed - settings.offset,
+              touchLane(e.clientX, rect, settings.fixedAspect),
+              e.clientX,
+              e.clientY,
+            );
+          return;
+        }
+        const batch = action === "move" && e.getCoalescedEvents?.();
+        const samples = batch?.length ? batch : [e];
+        for (const event of samples) {
           const t = event.timeStamp - start;
           run.input(
             action,
@@ -366,7 +391,7 @@ export function play(original, show) {
   canvas.addEventListener(
     "lostpointercapture",
     (e) => {
-      if (active) run.hands.delete(e.pointerId);
+      if (run) run.hands.delete(e.pointerId);
     },
     opts,
   );

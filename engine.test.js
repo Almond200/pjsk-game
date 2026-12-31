@@ -292,3 +292,45 @@ test("a fast crossing just before the hold checkpoint deadline counts once", () 
   assert.equal(r.combo, 2);
   assert.equal(r.counts[4], 0);
 });
+
+test("a tap cannot take the adjacent flick in the same chord", () => {
+  const r = run({ ...tap, width: 2 }, { ...flick, x: 5, width: 2 });
+  touch(r, "down", 490);
+  touch(r, "up", 500, 3, 1, 70);
+  assert.equal(r.combo, 1);
+  touch(r, "down", 505, 5, 2);
+  touch(r, "up", 520, 5, 2, 70);
+  assert.equal(r.combo, 2);
+});
+
+test("one lift cannot score both a flick and a later release", () => {
+  const r = run(flick, { ...tap, kind: "release", t: 600 });
+  touch(r, "down", 440);
+  touch(r, "up", 500, 3, 1, 70);
+  assert.deepEqual(r.counts, [1, 0, 0, 0, 0]);
+  touch(r, "down", 540);
+  touch(r, "up", 600);
+  assert.equal(r.counts[0], 2);
+});
+
+test("a moving release has priority over a flick in the adjacent margin", () => {
+  const r = run(
+    { ...tap, kind: "release", width: 2 },
+    { ...flick, x: 5, width: 2 },
+  );
+  touch(r, "down", 300);
+  touch(r, "up", 500, 3, 1, 75);
+  assert.equal(r.notes[0].done, true);
+  assert.equal(r.combo, 1);
+});
+
+test("countdown fingers resume contact without pre-scoring or banking a swipe", () => {
+  const r = run({ ...tap, kind: "tick" }, tap, { ...flick, t: 520 });
+  r.regrip(1, 480, 3, 150, 100);
+  r.regrip(1, 480, 3, 150, 50);
+  assert.equal(r.combo, 0);
+  r.advance(500);
+  assert.equal(r.combo, 1);
+  touch(r, "up", 520, 3, 1, 49);
+  assert.equal(r.combo, 1);
+});

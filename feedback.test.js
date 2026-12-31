@@ -291,3 +291,19 @@ test("direct trace touches do not also play an empty-tap sound", () => {
     assert.deepEqual(heard, ["trace"]);
   }
 });
+
+test("60 FPS pacing carries fractional frames across device refresh rates", async () => {
+  const { frameDeadline } = await import("./src/game/options.js");
+  for (const hz of [60, 90, 120, 144, 165]) {
+    let due = -Infinity,
+      frames = 0;
+    for (let i = 0; i < hz * 3; i++) {
+      const next = frameDeadline((i * 1000) / hz, due);
+      if (next === null) continue;
+      due = next;
+      frames++;
+    }
+    assert.equal(frames, 180, String(hz));
+    assert.equal(frameDeadline(5010, frameDeadline(5000, due)), null);
+  }
+});
