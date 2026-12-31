@@ -1,7 +1,7 @@
 import { skillDetails } from "./team.js";
 import { scorePanel, scoreRank, scoreLimit } from "./score.js";
 import { gradeColors, perfectStops, timingColors } from "./judgment.js";
-import { prepareChart, touchLane, setBackdrop } from "./options.js";
+import { playBounds, prepareChart, touchLane, setBackdrop } from "./options.js";
 import { sound } from "./sound.js";
 import { Run, grades } from "./engine.js";
 import { draw } from "./stage.js";
@@ -26,8 +26,6 @@ export function play(original, show) {
   const root = document.createElement("div");
   root.id = "play";
   setBackdrop(root, settings);
-  root.classList.toggle("fixed-aspect", settings.fixedAspect);
-  root.style.setProperty("--screen-scale", settings.screenSize / 100);
   root.innerHTML = `<div class="playfield"><canvas aria-label="Touch rhythm lanes"></canvas>
  <div class="hud"><div class="scorePanel">
    <span class="scoreBadge"></span>
@@ -315,7 +313,7 @@ export function play(original, show) {
         if (!active || elapsed >= chart.duration) return;
         e.preventDefault();
         if (action === "down") canvas.setPointerCapture(e.pointerId);
-        const rect = canvas.getBoundingClientRect();
+        const rect = playBounds(canvas.getBoundingClientRect(), settings);
         const samples = action === "move" && e.getCoalescedEvents?.();
         for (const event of samples?.length ? samples : [e]) {
           const t = event.timeStamp - start;

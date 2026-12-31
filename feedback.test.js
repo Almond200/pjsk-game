@@ -8,6 +8,7 @@ import {
   laneIndex,
   touchLane,
   judgmentWidth,
+  playBounds,
   reference,
 } from "./src/game/options.js";
 import { laneDepth } from "./src/game/stage.js";
@@ -189,7 +190,6 @@ test("hold bends stay anchored between frames even for rapid reversals", async (
 });
 
 test("fixed frame preserves reference landmarks and touch centers at every scale", () => {
-  assert.equal(reference.horizon * 952, 150);
   assert.equal(reference.hitLine * 952, 692);
   for (const scale of [1, 0.75, 0.5]) {
     const rect = { width: 1322 * scale, height: 952 * scale, left: 123 };
@@ -239,4 +239,33 @@ test("ribbon rounding keeps both sides aligned through tight turns and changing 
     assert.ok(x < b[i][0]);
     if (i) assert.ok(y <= a[i - 1][1]);
   });
+});
+
+test("full viewport rendering keeps scaled touch lanes centered", () => {
+  for (const [width, height] of [
+    [1280, 720],
+    [390, 844],
+    [1322, 952],
+  ]) {
+    for (const fixedAspect of [true, false]) {
+      for (const screenSize of [50, 85, 100]) {
+        const rect = playBounds(
+          { left: 14, width, height },
+          { fixedAspect, screenSize },
+        );
+        const scale = screenSize / 100;
+        const span = judgmentWidth(rect.width, rect.height, fixedAspect);
+        assert.ok(
+          Math.abs(rect.left + rect.width / 2 - (14 + width / 2)) < 1e-8,
+        );
+        if (fixedAspect)
+          assert.ok(Math.abs(rect.width / rect.height - 1322 / 952) < 1e-8);
+        else assert.equal(rect.width, width * scale);
+        for (let i = 0; i < 12; i++) {
+          const x = 14 + width / 2 + ((i - 5.5) * span) / 12;
+          assert.equal(laneIndex(touchLane(x, rect, fixedAspect)), i);
+        }
+      }
+    }
+  }
 });

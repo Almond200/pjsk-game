@@ -15,15 +15,7 @@
   position: absolute;
   inset: 0;
   container-type: inline-size;
-  /* Size the layout directly so text and the canvas render at display size. */
-  margin: auto;
-  width: calc(100% * var(--screen-scale));
-  height: calc(100% * var(--screen-scale));
   overflow: hidden;
-}
-#play.fixed-aspect .playfield {
-  width: calc(min(100vw, 100dvh * 1322 / 952) * var(--screen-scale));
-  height: calc(min(100dvh, 100vw * 952 / 1322) * var(--screen-scale));
 }
 #play .sheet.countdown {
   background: #080b1444;
@@ -103,7 +95,7 @@
   position: absolute;
   bottom: 0;
   width: 100%;
-  height: 6px;
+  height: 3px;
   accent-color: #8ad1d2;
   pointer-events: none;
 }
@@ -498,7 +490,9 @@
   font-size: 0.98em;
   line-height: 1;
   color: #f6fbff;
-  text-shadow: 0 1px 2px #04091a, 0 0 5px #9ab9ff88;
+  text-shadow:
+    0 1px 2px #04091a,
+    0 0 5px #9ab9ff88;
 }
 #play .scoreBar span::after {
   content: "";
@@ -510,11 +504,15 @@
   width: max(2px, 0.14em);
   border-radius: 1em;
   background: currentColor;
-  box-shadow: 0 0 0 1px #101631dc, 0 0 4px #ffffff44;
+  box-shadow:
+    0 0 0 1px #101631dc,
+    0 0 4px #ffffff44;
 }
 #play .scoreBar .reached {
   color: #ffeb91;
-  text-shadow: 0 1px 2px #04091a, 0 0 6px #f5a532aa;
+  text-shadow:
+    0 1px 2px #04091a,
+    0 0 6px #f5a532aa;
 }
 #play .scoreValue {
   display: flex;
@@ -581,10 +579,27 @@
 }
 
 @container (max-width: 320px) {
-  #play .hud {left:2%;right:2%;gap:2cqw;font-size:clamp(7px,3cqw,10px)}
-  #play .scorePanel {width:43cqw}
-  #play .scoreValue #points {font-size:4cqw}
-  #play .scoreGain {font-size:3cqw}
-  #play .hud #life {margin-left:0}
-  #play .hud button {min-width:36px;min-height:36px;width:36px}
+  #play .hud {
+    left: 2%;
+    right: 2%;
+    gap: 2cqw;
+    font-size: clamp(7px, 3cqw, 10px);
+  }
+  #play .scorePanel {
+    width: 43cqw;
+  }
+  #play .scoreValue #points {
+    font-size: 4cqw;
+  }
+  #play .scoreGain {
+    font-size: 3cqw;
+  }
+  #play .hud #life {
+    margin-left: 0;
+  }
+  #play .hud button {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+  }
 }

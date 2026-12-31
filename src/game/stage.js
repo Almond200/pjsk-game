@@ -4,7 +4,13 @@ import {
   timingColors,
   timingLabel,
 } from "./judgment.js";
-import { reference, judgmentWidth, laneIndex, travelTime } from "./options.js";
+import {
+  playBounds,
+  reference,
+  judgmentWidth,
+  laneIndex,
+  travelTime,
+} from "./options.js";
 import { grades, position, widthAt } from "./engine.js";
 const mint = "#6fe0be",
   pink = "#ff90b4",
@@ -60,7 +66,7 @@ export function ribbonEdge(ctx, edge, opposite, radius) {
   ctx.lineTo(...edge.at(-1));
 }
 
-const flexible = { horizon: 0.1, hitLine: 0.81, farScale: 0.24 };
+const flexible = { hitLine: 0.81 };
 
 // Preserve some motion at the far end so rapid runs stay distinguishable.
 // Continue past the pads without pinning overdue notes to the bottom.
@@ -73,11 +79,19 @@ export function draw(ctx, run, time, settings, preview = false) {
   const glow = settings.effects !== "Off";
   const w = ctx.canvas.clientWidth,
     h = ctx.canvas.clientHeight;
-  const { horizon, hitLine, farScale } = settings.fixedAspect
-    ? reference
-    : flexible;
-  const unit = judgmentWidth(w, h, settings.fixedAspect) / 12,
-    size = Math.min(h * 0.049, w * 0.073);
+  const frame = preview
+    ? { width: w, height: h }
+    : playBounds({ width: w, height: h }, settings);
+  const layout = settings.fixedAspect ? reference : flexible;
+  const relativeHeight = frame.height / h;
+  const hitLine = 0.5 + (layout.hitLine - 0.5) * relativeHeight;
+  // Continue the road through the frame margins. A narrow vanishing point
+  // leaves the top corners free for the HUD, even on a wide display.
+  const horizon = 0.5 + (0.025 - 0.5) * relativeHeight;
+  const farScale = 0.07;
+  const unit =
+      judgmentWidth(frame.width, frame.height, settings.fixedAspect) / 12,
+    size = Math.min(frame.height * 0.049, frame.width * 0.073);
   const point = (lane, ms) => {
     const q = Math.max(0, 1 - ms / travel);
     const z = laneDepth(q);
@@ -127,12 +141,23 @@ export function draw(ctx, run, time, settings, preview = false) {
     );
   }
   ctx.globalAlpha = settings.lanes / 100;
-  const bottom = -travel * (settings.fixedAspect ? 0.29 : 0.18);
-  strip(0, 12, travel, bottom, "#111528df");
+  // Extrapolate the same straight rails through the bottom of the viewport.
+  const lower = (lane) => [
+    w / 2 +
+      (lane - 6) *
+        unit *
+        (1 + ((1 - farScale) * (1 - hitLine)) / (hitLine - horizon)),
+    h,
+  ];
+  const road = ctx.createLinearGradient(0, horizon * h, 0, h);
+  road.addColorStop(0, "#111528a8");
+  road.addColorStop(hitLine, "#10132d94");
+  road.addColorStop(1, "#141b3840");
+  shape([point(0, travel), point(12, travel), lower(12), lower(0)], road);
   for (let i = 0; i <= 12; i++)
     shape(
-      [point(i, travel), point(i, bottom)],
-      i % 3 ? "#ffffff19" : "#b4cafa60",
+      [point(i, travel), lower(i)],
+      i % 3 ? "#ffffff14" : "#b4cafa48",
       i === 0 || i === 12 ? 3 : 1,
     );
   const beat = 60000 / run.chart.bpm;
@@ -148,7 +173,19 @@ export function draw(ctx, run, time, settings, preview = false) {
   ctx.globalAlpha = 1;
   fadeTop(horizon * h, (hitLine - horizon) * h * 0.36);
   // Keep the twelve contact pads centered on the input line at every speed.
-  const pad = travel * (settings.fixedAspect ? 0.037 : 0.029);
+  const pad = travel * 0.029;
+  if (glow) {
+    const shine = ctx.createLinearGradient(
+      0,
+      h * hitLine - size * 1.15,
+      0,
+      h * hitLine + size * 1.15,
+    );
+    shine.addColorStop(0, "#499aff00");
+    shine.addColorStop(0.5, "#9375ff64");
+    shine.addColorStop(1, "#499aff00");
+    strip(0, 12, 2 * pad, -2 * pad, shine);
+  }
   strip(0, 12, pad, -pad, "#131930de");
   strip(0, 12, pad, pad * 0.85, "#c2d7ff");
   strip(0, 12, -pad * 0.85, -pad, "#a2b8ff");
@@ -183,7 +220,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   }
   ctx.save();
   ctx.beginPath();
-  const spawn = h * (horizon + 0.005 * settings.cover);
+  const spawn = h * (horizon + relativeHeight * 0.005 * settings.cover);
   ctx.rect(0, spawn, w, h);
   ctx.clip();
   ctx.globalAlpha = settings.ribbon / 100;
@@ -281,7 +318,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   ctx.globalAlpha = 1;
   // Ribbons can extend to the horizon for several seconds. Soften their
   // distant ends before drawing the brighter, faster-moving note caps.
-  if (!settings.cover) fadeTop(spawn, h * 0.09);
+  if (!settings.cover) fadeTop(spawn, frame.height * 0.09);
   let previous, previousOffset;
   for (let i = run.cursor; i < run.notes.length; i++) {
     const n = run.notes[i],
@@ -293,6 +330,11 @@ export function draw(ctx, run, time, settings, preview = false) {
     const [x, y] = point(n.x, offset),
       left = point(n.x - n.width / 2, offset)[0],
       width = 2 * (x - left);
+    // A late note can still be judged, but should not fly across the
+    // lower screen or leave a detached bar below the hit pads.
+    const opacity = Math.min(1, 1 - (y - hitLine * h) / (size * 1.55));
+    if (opacity <= 0) continue;
+    ctx.globalAlpha = opacity;
     if (n.kind !== "tick") {
       if (previous && previous.t === n.t && settings.lines)
         shape([point(previous.x, previousOffset), [x, y]], "#c4d9ffba", 2);
@@ -384,7 +426,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   ctx.restore();
   // Only soften the leading edge of notes. A long fade costs reading
   // time at high speeds. Keep the covered part of the road intact.
-  if (!settings.cover) fadeTop(spawn, h * 0.018);
+  if (!settings.cover) fadeTop(spawn, frame.height * 0.018);
   if (glow)
     for (const e of run.effects) {
       if (e.g > 2) continue;
@@ -475,7 +517,8 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.lineJoin = "round";
     ctx.lineWidth = Math.max(2, px * 0.14);
     ctx.strokeStyle = "#161633e0";
-    const labelY = h * (hitLine - (settings.fixedAspect ? 0.12 : 0.15));
+    const labelY =
+      h * (hitLine - relativeHeight * (settings.fixedAspect ? 0.12 : 0.15));
     ctx.strokeText(text, w / 2, labelY);
     let fill = colors[e.g];
     if (e.g === 0) {
@@ -493,7 +536,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   if (timing) {
     const px = Math.min(w * 0.064, Math.max(13, size * 0.78));
     const x = w / 2,
-      y = h * (hitLine - (settings.fixedAspect ? 0.06 : 0.09));
+      y = h * (hitLine - relativeHeight * (settings.fixedAspect ? 0.06 : 0.09));
     ctx.save();
     ctx.font = "900 " + px + 'px "Nunito Variable", sans-serif';
     ctx.textAlign = "center";

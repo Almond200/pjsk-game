@@ -97,11 +97,25 @@ export function recordLane(run, id, x, t) {
 // Measurements in the supplied 1322 × 952 landscape reference, centered
 // to remove the slight tilt of the photographed screen.
 export const reference = {
-  horizon: 150 / 952,
   hitLine: 692 / 952,
-  farScale: 145 / 1030,
   width: 1030 / 1322,
 };
+// Scale the playable area, never the canvas that draws its surroundings.
+export function playBounds(rect, settings) {
+  const scale = settings.screenSize / 100;
+  const aspect = 1322 / 952;
+  const width =
+    scale *
+    (settings.fixedAspect
+      ? Math.min(rect.width, rect.height * aspect)
+      : rect.width);
+  const height =
+    scale *
+    (settings.fixedAspect
+      ? Math.min(rect.height, rect.width / aspect)
+      : rect.height);
+  return { width, height, left: (rect.left ?? 0) + (rect.width - width) / 2 };
+}
 export function judgmentWidth(width, height, fixedAspect = false) {
   if (fixedAspect) return width * reference.width;
   return Math.min(width * 0.82, height * 1.24);
