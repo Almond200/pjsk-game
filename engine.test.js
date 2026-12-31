@@ -241,3 +241,30 @@ test("flick penalties are separate and a Perfect lock suppresses corrected penal
     assert.equal(timingLabel(r.timing, 500), lock ? "" : "WRONG DIRECTION");
   }
 });
+
+test("lifting a flick cannot take a neighboring simultaneous release", () => {
+  for (const action of ["move", "up"]) {
+    const r = run(
+      { ...flick, width: 2 },
+      { ...tap, x: 5, width: 2, kind: "release" },
+    );
+    touch(r, "down", 300, 5, 2);
+    touch(r, "down", 450, 3, 1);
+    touch(r, action, 500, 4, 1, 65);
+    if (action === "move") touch(r, "up", 510, 4, 1, 65);
+    assert.equal(r.combo, 1);
+    touch(r, "up", 520, 5, 2);
+    assert.equal(r.combo, 2);
+  }
+});
+
+test("repeated samples of one swipe do not consume a simultaneous second flick", () => {
+  const r = run({ ...flick, width: 2 }, { ...flick, width: 2, x: 5 });
+  touch(r, "down", 450, 3);
+  touch(r, "move", 500, 4, 1, 80);
+  touch(r, "move", 510, 5, 1, 60);
+  assert.equal(r.combo, 1);
+  touch(r, "down", 515, 5, 2);
+  touch(r, "move", 525, 5, 2, 60);
+  assert.equal(r.combo, 2);
+});

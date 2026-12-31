@@ -16,6 +16,7 @@ export const groups = {
     details: ["Early / Late / Wrong flick direction", true],
     skin: ["Note style", "Glass", ["Glass", "Solid"]],
     effects: ["Hit effects", "Standard", ["Standard", "Subtle", "Off"]],
+    scenery: ["Night skyline", true],
     brightness: ["Background brightness", 80, 50, 100, 10, "%"],
     lanes: ["Lane opacity", 90, 0, 100, 10, "%"],
     ribbon: ["Hold opacity", 85, 0, 100, 5, "%"],
@@ -108,4 +109,9 @@ export function judgmentWidth(width, height, fixedAspect = false) {
 export function touchLane(clientX, rect, fixedAspect = false) {
   const dx = clientX - rect.left - rect.width / 2;
   return 6 + (12 * dx) / judgmentWidth(rect.width, rect.height, fixedAspect);
+}
+
+export function setBackdrop(element, settings) {
+  element.classList.toggle("plain", !settings.scenery);
+  element.style.setProperty("--shade", 1 - settings.brightness / 100);
 }

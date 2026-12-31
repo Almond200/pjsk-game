@@ -105,35 +105,30 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.fillStyle = color;
     ctx.fillText(str, x, y);
   }
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, "#101420");
-  sky.addColorStop(horizon, "#15192a");
-  sky.addColorStop(0.55, "#383455");
-  sky.addColorStop(1, "#152539");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-  if (!settings.lightweight)
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = "#ffffff55";
-      ctx.fillRect(
-        (w * ((i * 73) % 101)) / 101,
-        (h * ((i * 31) % 103)) / 103,
-        i % 3,
-        2,
-      );
-    }
+  // The static scene sits behind the transparent gameplay layer. Erase
+  // the road independently so approaching notes keep their contrast.
+  ctx.clearRect(0, 0, w, h);
+  function fadeTop(top, depth) {
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    const mask = ctx.createLinearGradient(0, top, 0, top + depth);
+    mask.addColorStop(0, "#000");
+    mask.addColorStop(0.25, "rgba(0,0,0,0.86)");
+    mask.addColorStop(0.75, "rgba(0,0,0,0.14)");
+    mask.addColorStop(1, "transparent");
+    ctx.fillStyle = mask;
+    ctx.fillRect(0, top - 3, w, depth + 3);
+    ctx.restore();
+  }
   function strip(a, b, start, end, color) {
     shape(
       [point(a, start), point(b, start), point(b, end), point(a, end)],
       color,
     );
   }
-  ctx.fillStyle = "rgba(0,0,0," + (1 - settings.brightness / 100) + ")";
-  ctx.fillRect(0, 0, w, h);
   ctx.globalAlpha = settings.lanes / 100;
   const bottom = -travel * (settings.fixedAspect ? 0.29 : 0.18);
   strip(0, 12, travel, bottom, "#111528df");
-  ctx.globalAlpha = 1;
   for (let i = 0; i <= 12; i++)
     shape(
       [point(i, travel), point(i, bottom)],
@@ -150,6 +145,8 @@ export function draw(ctx, run, time, settings, preview = false) {
   } else
     for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
       strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
+  ctx.globalAlpha = 1;
+  fadeTop(horizon * h, (hitLine - horizon) * h * 0.36);
   // Keep the twelve contact pads centered on the input line at every speed.
   const pad = travel * (settings.fixedAspect ? 0.037 : 0.029);
   strip(0, 12, pad, -pad, "#131930de");
@@ -186,7 +183,8 @@ export function draw(ctx, run, time, settings, preview = false) {
   }
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, h * (horizon + 0.005 * settings.cover), w, h);
+  const spawn = h * (horizon + 0.005 * settings.cover);
+  ctx.rect(0, spawn, w, h);
   ctx.clip();
   ctx.globalAlpha = settings.ribbon / 100;
   for (let i = run.firstHold; i < run.holds.length; i++) {
@@ -281,19 +279,23 @@ export function draw(ctx, run, time, settings, preview = false) {
       );
   }
   ctx.globalAlpha = 1;
-  let previous;
+  // Ribbons can extend to the horizon for several seconds. Soften their
+  // distant ends before drawing the brighter, faster-moving note caps.
+  if (!settings.cover) fadeTop(spawn, h * 0.09);
+  let previous, previousOffset;
   for (let i = run.cursor; i < run.notes.length; i++) {
     const n = run.notes[i],
       dt = n.t - time;
     if (dt > travel) break;
     if (n.done) continue;
-    const offset = n.kind === "trace" ? Math.max(dt, 0) : dt;
+    const offset =
+      n.kind === "trace" || n.kind === "tick" ? Math.max(dt, 0) : dt;
     const [x, y] = point(n.x, offset),
       left = point(n.x - n.width / 2, offset)[0],
       width = 2 * (x - left);
     if (n.kind !== "tick") {
       if (previous && previous.t === n.t && settings.lines)
-        shape([point(previous.x, dt), [x, y]], "#c4d9ffba", 2);
+        shape([point(previous.x, previousOffset), [x, y]], "#c4d9ffba", 2);
       if (
         n.kind === "trace" &&
         previous?.kind === "trace" &&
@@ -303,13 +305,14 @@ export function draw(ctx, run, time, settings, preview = false) {
       ) {
         ctx.globalAlpha = settings.guide / 100;
         shape(
-          [point(previous.x, previous.t - time), [x, y]],
+          [point(previous.x, previousOffset), [x, y]],
           mint,
           Math.max(2, size * 0.14),
         );
         ctx.globalAlpha = 1;
       }
       previous = n;
+      previousOffset = offset;
     }
     const k =
       (settings.size / 100) *
@@ -379,17 +382,9 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.restore();
   }
   ctx.restore();
-  // Blend the spawn edge into the same sky color, keeping the HUD crisp.
-  const top = horizon * h;
-  const depth = h * 0.055;
-  const haze = ctx.createLinearGradient(0, top, 0, top + depth);
-  const rgb = [21, 25, 42]
-    .map((c) => Math.round((c * settings.brightness) / 100))
-    .join(",");
-  haze.addColorStop(0, "rgba(" + rgb + ",1)");
-  haze.addColorStop(1, "rgba(" + rgb + ",0)");
-  ctx.fillStyle = haze;
-  ctx.fillRect(0, top - 2, w, depth + 2);
+  // Only soften the leading edge of notes. A long fade costs reading
+  // time at high speeds. Keep the covered part of the road intact.
+  if (!settings.cover) fadeTop(spawn, h * 0.018);
   if (glow)
     for (const e of run.effects) {
       if (e.g > 2) continue;

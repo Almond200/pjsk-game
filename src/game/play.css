@@ -16,7 +16,6 @@
   inset: 0;
   container-type: inline-size;
   transform: scale(var(--screen-scale, 1));
-  background: #080b14;
   overflow: hidden;
 }
 #play.fixed-aspect .playfield {
@@ -502,22 +501,28 @@
 }
 #play .scoreBar span {
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% + 0.2em);
   transform: translateX(-50%);
-  font-size: 0.82em;
-  color: #cfdaec;
+  font-size: 0.98em;
+  line-height: 1;
+  color: #f6fbff;
+  text-shadow: 0 1px 2px #04091a, 0 0 5px #9ab9ff88;
 }
 #play .scoreBar span::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 100%;
-  height: 0.7em;
-  width: 1px;
+  transform: translateX(-50%);
+  top: calc(100% + 0.08em);
+  height: 0.83em;
+  width: max(2px, 0.14em);
+  border-radius: 1em;
   background: currentColor;
+  box-shadow: 0 0 0 1px #101631dc, 0 0 4px #ffffff44;
 }
 #play .scoreBar .reached {
-  color: #ffe399;
+  color: #ffeb91;
+  text-shadow: 0 1px 2px #04091a, 0 0 6px #f5a532aa;
 }
 #play .scoreValue {
   display: flex;
@@ -556,4 +561,29 @@
     font-size: 10px;
     margin-left: 4px;
   }
+}
+
+#play,
+#options canvas {
+  background-color: #0c1123;
+  background-image:
+    linear-gradient(rgb(3 8 23 / var(--shade)), rgb(3 8 23 / var(--shade))),
+    url("./night.svg");
+  background-size: cover;
+  background-position: center;
+}
+#play.plain,
+#options canvas.plain {
+  background-image:
+    linear-gradient(rgb(3 8 23 / var(--shade)), rgb(3 8 23 / var(--shade))),
+    linear-gradient(#101420, #383455 55%, #152539);
+}
+#play .hud .lowLife #life {
+  color: #ff96ad;
+}
+#play .lowLife meter::-webkit-meter-optimum-value {
+  background: #ff7692;
+}
+#play .lowLife meter::-moz-meter-bar {
+  background: #ff7692;
 }

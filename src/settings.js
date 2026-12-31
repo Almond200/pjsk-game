@@ -3,6 +3,7 @@ import {
   groups,
   prepareChart,
   touchLane,
+  setBackdrop,
   travelTime,
 } from "./game/options.js";
 import { sound } from "./game/sound.js";
@@ -53,6 +54,7 @@ export function setupOptions(prefs) {
     })),
   };
   function sizePreview() {
+    setBackdrop(canvas, settings);
     canvas.classList.toggle("fixed-aspect", settings.fixedAspect);
     canvas.style.transform = `scale(${settings.screenSize / 100})`;
   }
@@ -182,7 +184,8 @@ export function setupOptions(prefs) {
         format(key);
     if (["speed", "screenSize"].includes(key)) updateSpeedInfo();
     if (key === "mirror") resetPreview();
-    if (key === "screenSize" || key === "fixedAspect") sizePreview();
+    if (["screenSize", "fixedAspect", "brightness", "scenery"].includes(key))
+      sizePreview();
     if (key === "haptic" && settings.haptic) navigator.vibrate?.(8);
     save();
   };

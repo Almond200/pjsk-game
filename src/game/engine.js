@@ -253,12 +253,17 @@ export class Run {
             t,
             a.x,
             (n) =>
-              n.kind === "flick" && (!n.tail || t >= n.t - windows.flick[0]),
+              n.kind === "flick" &&
+              n.t !== hand.flickAt &&
+              (!n.tail || t >= n.t - windows.flick[0]),
           );
           if (!n) continue;
           const wrong = !!n.dir && dx * n.dir + up < 0;
           const g = judge("flick", t - n.t);
           this.award(n, wrong && g === 0 ? 1 : g, t, wrong && g === 0);
+          // Lifting after a flick must not also release the other half
+          // of a simultaneous chord when their input margins overlap.
+          hand.flickAt = n.t;
           hand.path = [p];
           break;
         }
@@ -266,7 +271,8 @@ export class Run {
         const n = this.candidate(
           t,
           x,
-          (n) => n.kind === "release" && hand.start < n.t,
+          (n) =>
+            n.kind === "release" && hand.start < n.t && hand.flickAt !== n.t,
         );
         if (n) this.award(n, judge("release", t - n.t), t);
         this.hands.delete(id);

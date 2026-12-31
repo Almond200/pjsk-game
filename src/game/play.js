@@ -1,7 +1,7 @@
 import { skillDetails } from "./team.js";
 import { scorePanel, scoreRank, scoreLimit } from "./score.js";
 import { gradeColors, perfectStops, timingColors } from "./judgment.js";
-import { prepareChart, touchLane } from "./options.js";
+import { prepareChart, touchLane, setBackdrop } from "./options.js";
 import { sound } from "./sound.js";
 import { Run, grades } from "./engine.js";
 import { draw } from "./stage.js";
@@ -25,6 +25,7 @@ export function play(original, show) {
   const endTime = chart ? chart.duration + 1500 : 1;
   const root = document.createElement("div");
   root.id = "play";
+  setBackdrop(root, settings);
   root.classList.toggle("fixed-aspect", settings.fixedAspect);
   root.style.setProperty("--screen-scale", settings.screenSize / 100);
   root.innerHTML = `<div class="playfield"><canvas aria-label="Touch rhythm lanes"></canvas>
@@ -89,6 +90,7 @@ export function play(original, show) {
   function updateLife() {
     if (life.textContent === String(run.life)) return;
     life.textContent = String(run.life);
+    life.parentElement.classList.toggle("lowLife", run.life <= 300);
     meter.value = Math.min(meter.max, run.life);
     meter.setAttribute("aria-valuetext", run.life + " life");
   }
