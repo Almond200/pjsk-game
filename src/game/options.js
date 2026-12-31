@@ -139,3 +139,10 @@ export function frameDeadline(now, due) {
   if (now < due - 1) return null;
   return (now - due >= interval ? now : due) + interval;
 }
+
+// Bound supersampling on high-density tablets. Keep CSS-space input and HUD
+// independent of the backing store and retain at least one pixel per CSS px.
+export function renderScale(width, height, dpr, lightweight) {
+  if (lightweight) return 1;
+  return Math.max(1, Math.min(2, dpr, Math.sqrt(2500000 / (width * height))));
+}

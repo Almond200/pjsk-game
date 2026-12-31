@@ -307,3 +307,24 @@ test("60 FPS pacing carries fractional frames across device refresh rates", asyn
     assert.equal(frameDeadline(5010, frameDeadline(5000, due)), null);
   }
 });
+
+test("note height scales with depth and remains readable on small screens", async () => {
+  const { noteHeight } = await import("./src/game/stage.js");
+  const size = 270 * 0.049;
+  const height = (depth) => noteHeight(size, depth, 110);
+  assert.ok(height(0) >= 3);
+  assert.ok(height(0.5) >= 7 && height(0.5) <= 9);
+  assert.ok(height(1) >= 11 && height(1) <= 13);
+  assert.equal(height(1.1), height(1));
+  assert.ok(noteHeight(size, 1, 160) > height(1));
+  assert.equal(noteHeight(6, 0, 70), 2.5);
+});
+
+test("large screens limit supersampling without shrinking the touch surface", async () => {
+  const { renderScale } = await import("./src/game/options.js");
+  assert.equal(renderScale(960, 540, 3, false), 2);
+  assert.equal(renderScale(960, 540, 2, true), 1);
+  const scale = renderScale(1366, 1024, 2, false);
+  assert.ok(scale > 1 && scale < 1.4);
+  assert.equal(renderScale(3840, 2160, 2, false), 1);
+});

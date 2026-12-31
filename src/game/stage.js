@@ -71,6 +71,15 @@ export function ribbonEdge(ctx, edge, opposite, radius) {
 export function laneDepth(progress) {
   return progress * (0.48 + 0.52 * progress);
 }
+// Perspective already narrows the lane. Scaling height by projected width
+// a second time made one-lane notes almost disappear near the horizon.
+export function noteHeight(size, depth, percent) {
+  return Math.max(
+    2.5,
+    size * (percent / 100) * (0.22 + 0.61 * Math.max(0, Math.min(1, depth))),
+  );
+}
+
 // One road bitmap per canvas. The WeakMap releases it with the playfield.
 const roads = new WeakMap();
 export function draw(
@@ -120,6 +129,24 @@ export function draw(
       ctx.fill();
     }
   }
+  // A local halo replaces a blur pass for every bar and hold particle.
+  function halo(width, height, color) {
+    const extent = height * 1.15;
+    const light = ctx.createLinearGradient(0, -extent, 0, extent);
+    light.addColorStop(0, color + "00");
+    light.addColorStop(0.5, color + "70");
+    light.addColorStop(1, color + "00");
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.roundRect(
+      -width / 2 - height * 0.1,
+      -extent,
+      width + height * 0.2,
+      extent * 2,
+      extent,
+    );
+    ctx.fill();
+  }
   function label(str, x, y, px, color = ice) {
     ctx.textAlign = "center";
     ctx.font = "800 " + px + 'px "Nunito Variable", sans-serif';
@@ -149,6 +176,9 @@ export function draw(
   }
   const target = ctx;
   const { canvas } = target;
+  const roadCanvas = canvas.nextElementSibling?.classList.contains("road")
+    ? canvas.nextElementSibling
+    : null;
   const key = [
     canvas.width,
     canvas.height,
@@ -163,7 +193,7 @@ export function draw(
   ].join("/");
   let cache = roads.get(canvas);
   if (cache?.key !== key) {
-    const layer = document.createElement("canvas");
+    const layer = roadCanvas ?? document.createElement("canvas");
     layer.width = canvas.width;
     layer.height = canvas.height;
     ctx = layer.getContext("2d");
@@ -218,11 +248,16 @@ export function draw(
     roads.set(canvas, cache);
     ctx = target;
   }
-  ctx.save();
-  ctx.resetTransform();
-  ctx.globalCompositeOperation = "copy";
-  ctx.drawImage(cache.layer, 0, 0);
-  ctx.restore();
+  if (roadCanvas) {
+    // Let the compositor retain the road. Only the transparent foreground moves.
+    ctx.clearRect(0, 0, w, h);
+  } else {
+    ctx.save();
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = "copy";
+    ctx.drawImage(cache.layer, 0, 0);
+    ctx.restore();
+  }
   ctx.globalAlpha = settings.lanes / 100;
   const beat = 60000 / run.chart.bpm;
   function beatLine(t) {
@@ -329,8 +364,12 @@ export function draw(
         const [x, y] = point(center, 0);
         ctx.save();
         ctx.globalAlpha = full ? 0.85 : 0.55;
-        ctx.shadowBlur = full ? size * 0.55 : 0;
-        ctx.shadowColor = tint;
+        if (full) {
+          ctx.save();
+          ctx.translate(x, y);
+          halo(width * unit, size, tint);
+          ctx.restore();
+        }
         ctx.fillStyle = tint;
         ctx.fillRect(
           x - width * unit * 0.48,
@@ -409,10 +448,12 @@ export function draw(
       previous = n;
       previousOffset = offset;
     }
-    const k =
-      (settings.size / 100) *
-      Math.min(size, width * 0.26) *
-      (0.42 + 0.58 * (y / h));
+    const height = noteHeight(
+      size,
+      (y / h - horizon) / (hitLine - horizon),
+      settings.size,
+    );
+    const k = Math.min(height * 1.15, width * 0.65);
     const color = n.gold
       ? amber
       : n.kind === "tap"
@@ -422,8 +463,8 @@ export function draw(
           : mint;
     ctx.save();
     ctx.translate(x, y);
-    ctx.shadowColor = color;
-    ctx.shadowBlur = full ? k * 0.5 : 0;
+    if (full && n.kind !== "tick")
+      halo(width, n.kind === "trace" ? k * 0.55 : height, color);
     if (n.kind === "tick" || n.kind === "trace") {
       const r = k * (n.kind === "tick" ? 0.27 : 0.64);
       if (n.kind === "trace") {
@@ -446,12 +487,17 @@ export function draw(
     } else {
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.roundRect(-width / 2, -k * 0.27, width, k * 0.54, k * 0.12);
+      ctx.roundRect(-width / 2, -height / 2, width, height, height * 0.23);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#ffffffb0";
       if (settings.skin === "Glass")
-        ctx.fillRect(-width * 0.46, -k * 0.18, width * 0.92, k * 0.1);
+        ctx.fillRect(
+          -width * 0.46,
+          -height * 0.34,
+          width * 0.92,
+          height * 0.17,
+        );
       else {
         ctx.strokeStyle = "#152539";
         ctx.lineWidth = Math.max(1, k * 0.08);

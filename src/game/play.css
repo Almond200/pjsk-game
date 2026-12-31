@@ -12,6 +12,7 @@
   overscroll-behavior: none;
 }
 #play .playfield {
+  isolation: isolate;
   position: absolute;
   inset: 0;
   container-type: inline-size;
@@ -603,4 +604,11 @@
     min-height: 36px;
     width: 36px;
   }
+}
+
+#play canvas.road {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }

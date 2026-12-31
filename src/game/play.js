@@ -3,6 +3,7 @@ import { scorePanel, scoreRank, scoreLimit } from "./score.js";
 import { gradeColors, perfectStops, timingColors } from "./judgment.js";
 import {
   frameDeadline,
+  renderScale,
   playBounds,
   prepareChart,
   touchLane,
@@ -32,7 +33,7 @@ export function play(original, show) {
   const root = document.createElement("div");
   root.id = "play";
   setBackdrop(root, settings);
-  root.innerHTML = `<div class="playfield"><canvas aria-label="Touch rhythm lanes"></canvas>
+  root.innerHTML = `<div class="playfield"><canvas aria-label="Touch rhythm lanes"></canvas><canvas class="road" aria-hidden="true"></canvas>
  <div class="hud"><div class="scorePanel">
    <span class="scoreBadge"></span>
    <div class="scoreBar" role="meter" aria-label="Score" aria-valuemin="0" aria-valuemax="${scoreLimit}"><i class="scoreFill"></i></div>
@@ -64,10 +65,13 @@ export function play(original, show) {
     musicTime,
     active = false;
   function resize() {
-    const dpr = settings.lightweight ? 1 : Math.min(devicePixelRatio, 2);
-    canvas.width = canvas.clientWidth * dpr;
-    canvas.height = canvas.clientHeight * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = renderScale(w, h, devicePixelRatio, settings.lightweight);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
     if (run)
       draw(
         ctx,
@@ -299,7 +303,9 @@ export function play(original, show) {
     currentSkill = run.skill;
     updateScore(run.score, elapsed);
     updateLife();
-    progress.value = elapsed;
+    // The progress bar moves less than one pixel per frame.
+    if (elapsed - progress.value >= 50 || elapsed >= endTime)
+      progress.value = elapsed;
     if (elapsed >= chart.duration && outro.hidden) {
       outro.textContent = outcome();
       outro.hidden = false;
