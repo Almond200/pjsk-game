@@ -8,7 +8,7 @@ In Settings → Display, adjust Screen size from 50% to 100% in 5% steps. The pr
 
 In Settings → Play, use a preset or adjust Note speed by 0.10 per button tap. The slider allows 0.01 steps. Lane travel shows the time from the top of the lane to the judgment line before any lane cover is applied.
 
-Enable Fix aspect ratio in Display to center a 16:9 playfield with borders. With it off, gameplay fills the screen. Screen size scales either layout. Neither setting changes approach time. Resume counts down for three seconds while the chart stays paused.
+With Fix aspect ratio off, the judgment line spans 86% of the available width by default. Enable it for the centered 1322 × 952 reference layout. Screen size scales either layout. Lane width adjusts the pads and touch targets together from 70% to 110% of their default width. Auto-reduce lag switches to lightweight graphics for the current session if frame delivery stays slow over a 1.5-second sample. Saved graphics preferences stay unchanged. Neither setting changes approach time. Resume counts down for three seconds while the chart stays paused.
 
 After your first interaction, the menu plays an original loop. Tap a song to audition a 15-second section. This continues through team selection and loading, then stops for gameplay. Songs without a recording use menu music while browsing. Adjust Menu music, Loop song previews and Preview volume in Settings → Audio. Menu sounds controls button clicks separately.
 

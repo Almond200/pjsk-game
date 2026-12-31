@@ -146,7 +146,7 @@ test("screen size keeps all twelve lane centers aligned inside the border", () =
         left: (w * (1 - scale)) / 2,
       };
       const span = judgmentWidth(w, h);
-      assert.ok(span <= 1.24 * h && span <= w);
+      assert.equal(span, w * 0.86);
       for (let lane = 0; lane < 12; lane++) {
         const x = w / 2 + (span * scale * (lane - 5.5)) / 12;
         assert.equal(laneIndex(touchLane(x, rect)), lane);
@@ -327,4 +327,41 @@ test("large screens limit supersampling without shrinking the touch surface", as
   const scale = renderScale(1366, 1024, 2, false);
   assert.ok(scale > 1 && scale < 1.4);
   assert.equal(renderScale(3840, 2160, 2, false), 1);
+});
+
+test("lane width keeps every touch center aligned on wide phones and tablets", () => {
+  for (const [width, height] of [
+    [844, 390],
+    [1366, 1024],
+    [1920, 1080],
+  ]) {
+    for (const fixed of [false, true])
+      for (const laneWidth of [70, 100, 110]) {
+        const rect = playBounds(
+          { left: 0, width, height },
+          { screenSize: 100, fixedAspect: fixed },
+        );
+        const span = judgmentWidth(rect.width, rect.height, fixed, laneWidth);
+        if (!fixed && laneWidth === 100) assert.equal(span, width * 0.86);
+        assert.ok(span * 1.05 < width);
+        for (let i = 0; i < 12; i++) {
+          const x = width / 2 + ((i - 5.5) * span) / 12;
+          assert.equal(laneIndex(touchLane(x, rect, fixed, laneWidth)), i);
+        }
+      }
+  }
+});
+
+test("auto-reduce lag responds to sustained dropped frames and ignores pauses", async () => {
+  const { frameMonitor, renderScale } = await import("./src/game/options.js");
+  for (const gap of [8.33, 16.67, 33.33, 50]) {
+    const monitor = frameMonitor();
+    const triggered = Array.from({ length: 200 }, (_, i) =>
+      monitor(i * gap + (i >= 10 ? 500 : 0)),
+    ).some(Boolean);
+    assert.equal(triggered, gap > 20);
+  }
+  assert.equal(options().adaptive, true);
+  assert.equal(options({ adaptive: false }).adaptive, false);
+  assert.ok(renderScale(1920, 1080, 2, true) < 0.75);
 });

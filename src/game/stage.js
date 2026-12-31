@@ -106,7 +106,12 @@ export function draw(
   const horizon = 0.5 + (0.025 - 0.5) * relativeHeight;
   const farScale = 0.07;
   const unit =
-      judgmentWidth(frame.width, frame.height, settings.fixedAspect) / 12,
+      judgmentWidth(
+        frame.width,
+        frame.height,
+        settings.fixedAspect,
+        settings.laneWidth,
+      ) / 12,
     size = Math.min(frame.height * 0.049, frame.width * 0.073);
   const point = (lane, ms) => {
     const q = Math.max(0, 1 - ms / travel);
@@ -310,12 +315,14 @@ export function draw(
   ctx.rect(0, spawn, w, h);
   ctx.clip();
   ctx.globalAlpha = settings.ribbon / 100;
+  let fadeRibbon = false;
   for (let i = run.firstHold; i < run.holds.length; i++) {
     const n = run.holds[i];
     if (n.t - time > travel) break;
     if (time > n.end) continue;
     const a = Math.max(time, n.t),
       b = Math.min(time + travel, n.end);
+    if (point(6, b - time)[1] < spawn + frame.height * 0.09) fadeRibbon = true;
     const width = widthAt(n, a);
     const critical = n.gold || n.parts?.[0]?.gold;
     const tint = critical ? amber : mint;
@@ -421,7 +428,7 @@ export function draw(
   ctx.globalAlpha = 1;
   // Ribbons can extend to the horizon for several seconds. Soften their
   // distant ends before drawing the brighter, faster-moving note caps.
-  if (!settings.cover) fadeTop(spawn, frame.height * 0.09);
+  if (fadeRibbon && !settings.cover) fadeTop(spawn, frame.height * 0.09);
   let previous, previousOffset;
   for (let i = run.cursor; i < run.notes.length; i++) {
     const n = run.notes[i],

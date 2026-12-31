@@ -12,6 +12,7 @@ export const groups = {
   },
   Display: {
     screenSize: ["Screen size", 100, 50, 100, 5, "%"],
+    laneWidth: ["Lane width", 100, 70, 110, 5, "%"],
     fixedAspect: ["Fix aspect ratio", false],
     details: ["Early / Late / Wrong flick direction", true],
     skin: ["Note style", "Glass", ["Glass", "Solid"]],
@@ -23,6 +24,7 @@ export const groups = {
     guide: ["Trace guide opacity", 60, 10, 100, 5, "%"],
     size: ["Note thickness", 110, 70, 160, 5, "%"],
     refresh: ["Frame rate", "Device", ["Device", "60 FPS"]],
+    adaptive: ["Auto-reduce lag", true],
     lightweight: ["Lightweight graphics", false],
     scoreGain: ["Show score gains", true],
     combo: ["Show combo", true],
@@ -93,7 +95,7 @@ export function recordLane(run, id, x, t) {
   if (!last || laneIndex(last.x) !== lane) run.pulses[lane] = t;
 }
 
-// Limit horizontal stretch on wide displays. Use the same proportions
+// Use the same proportions
 // for unscaled canvas drawing and the scaled pointer bounding rectangle.
 // Measurements in the supplied 1322 × 952 landscape reference, centered
 // to remove the slight tilt of the photographed screen.
@@ -118,13 +120,22 @@ export function playBounds(rect, settings) {
       : rect.height);
   return { width, height, left: (rect.left ?? 0) + (rect.width - width) / 2 };
 }
-export function judgmentWidth(width, height, fixedAspect = false) {
-  if (fixedAspect) return width * reference.width;
-  return Math.min(width * 0.82, height * 1.24);
+// Use the available width on landscape phones. Fixed mode retains the
+// reference proportions at 100%. Keep room for the lower pad corners.
+export function judgmentWidth(
+  width,
+  height,
+  fixedAspect = false,
+  laneWidth = 100,
+) {
+  return width * (fixedAspect ? reference.width : 0.86) * (laneWidth / 100);
 }
-export function touchLane(clientX, rect, fixedAspect = false) {
+export function touchLane(clientX, rect, fixedAspect = false, laneWidth = 100) {
   const dx = clientX - rect.left - rect.width / 2;
-  return 6 + (12 * dx) / judgmentWidth(rect.width, rect.height, fixedAspect);
+  return (
+    6 +
+    (12 * dx) / judgmentWidth(rect.width, rect.height, fixedAspect, laneWidth)
+  );
 }
 
 export function setBackdrop(element, settings) {
@@ -141,8 +152,32 @@ export function frameDeadline(now, due) {
 }
 
 // Bound supersampling on high-density tablets. Keep CSS-space input and HUD
-// independent of the backing store and retain at least one pixel per CSS px.
+// independent of the backing store even when lightweight graphics downsample.
 export function renderScale(width, height, dpr, lightweight) {
-  if (lightweight) return 1;
+  if (lightweight) return Math.min(1, Math.sqrt(1100000 / (width * height)));
   return Math.max(1, Math.min(2, dpr, Math.sqrt(2500000 / (width * height))));
+}
+
+// Sample raw animation callbacks before any deliberate frame cap. A single
+// slow frame or a backgrounded tab should never change rendering quality.
+export function frameMonitor() {
+  let last,
+    total = 0,
+    frames = 0,
+    slow = 0;
+  return (now) => {
+    const gap = now - last;
+    last = now;
+    if (!(gap > 0) || gap > 250) {
+      total = frames = slow = 0;
+      return false;
+    }
+    frames++;
+    total += gap;
+    if (gap > 22) slow++;
+    if (total < 1500) return false;
+    const struggling = total / frames > 19 && slow >= frames * 0.2;
+    total = frames = slow = 0;
+    return struggling;
+  };
 }

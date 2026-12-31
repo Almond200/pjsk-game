@@ -3,6 +3,7 @@ import { scorePanel, scoreRank, scoreLimit } from "./score.js";
 import { gradeColors, perfectStops, timingColors } from "./judgment.js";
 import {
   frameDeadline,
+  frameMonitor,
   renderScale,
   playBounds,
   prepareChart,
@@ -15,7 +16,9 @@ import { draw } from "./stage.js";
 import "./play.css";
 
 export function play(original, show) {
-  const settings = show.settings;
+  // Temporary performance changes are scoped to this play session.
+  const settings = { ...show.settings };
+  let monitor, bounds;
   const chart = show.saved ? null : prepareChart(original, settings);
   const beat = chart ? 60000 / chart.bpm : 0;
   const scheduled = new Set();
@@ -64,15 +67,16 @@ export function play(original, show) {
     elapsed,
     musicTime,
     active = false;
-  function resize() {
+  function resize(redraw = true) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
+    bounds = playBounds(canvas.getBoundingClientRect(), settings);
     const dpr = renderScale(w, h, devicePixelRatio, settings.lightweight);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-    if (run)
+    if (run && redraw)
       draw(
         ctx,
         run,
@@ -239,6 +243,11 @@ export function play(original, show) {
   }
   function step() {
     const frameTime = performance.now();
+    if (settings.adaptive && !settings.lightweight && monitor(frameTime)) {
+      settings.lightweight = true;
+      resize(false);
+      nextFrame = -Infinity;
+    }
     if (musicTime) {
       elapsed = Math.max(elapsed, musicTime(frameTime));
       start = frameTime - elapsed;
@@ -332,6 +341,7 @@ export function play(original, show) {
       nextBeat = beatIndex * beat;
     }
     nextFrame = -Infinity;
+    monitor = frameMonitor();
     start = performance.now() - elapsed;
     step();
   }
@@ -360,7 +370,7 @@ export function play(original, show) {
         if ((!active && !counting) || elapsed >= chart.duration) return;
         e.preventDefault();
         if (action === "down") canvas.setPointerCapture(e.pointerId);
-        const rect = playBounds(canvas.getBoundingClientRect(), settings);
+        const rect = bounds;
         if (counting) {
           if (action === "up" || action === "cancel")
             run.hands.delete(e.pointerId);
@@ -368,7 +378,12 @@ export function play(original, show) {
             run.regrip(
               e.pointerId,
               elapsed - settings.offset,
-              touchLane(e.clientX, rect, settings.fixedAspect),
+              touchLane(
+                e.clientX,
+                rect,
+                settings.fixedAspect,
+                settings.laneWidth,
+              ),
               e.clientX,
               e.clientY,
             );
@@ -383,7 +398,12 @@ export function play(original, show) {
             e.pointerId,
             (Math.abs(t - elapsed) < 250 ? t : performance.now() - start) -
               settings.offset,
-            touchLane(event.clientX, rect, settings.fixedAspect),
+            touchLane(
+              event.clientX,
+              rect,
+              settings.fixedAspect,
+              settings.laneWidth,
+            ),
             event.clientX,
             event.clientY,
             (Math.max(9, Math.min(18, rect.width * 0.018)) * 100) /
