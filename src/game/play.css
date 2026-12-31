@@ -15,13 +15,15 @@
   position: absolute;
   inset: 0;
   container-type: inline-size;
-  transform: scale(var(--screen-scale, 1));
+  /* Size the layout directly so text and the canvas render at display size. */
+  margin: auto;
+  width: calc(100% * var(--screen-scale));
+  height: calc(100% * var(--screen-scale));
   overflow: hidden;
 }
 #play.fixed-aspect .playfield {
-  margin: auto;
-  width: min(100vw, calc(100dvh * 1322 / 952));
-  height: min(100dvh, calc(100vw * 952 / 1322));
+  width: calc(min(100vw, 100dvh * 1322 / 952) * var(--screen-scale));
+  height: calc(min(100dvh, 100vw * 952 / 1322) * var(--screen-scale));
 }
 #play .sheet.countdown {
   background: #080b1444;
@@ -33,10 +35,7 @@
     0 0.04em 0 #344563;
 }
 #play canvas {
-  mask-image:
-    linear-gradient(to right, transparent, black 5%, black 95%, transparent),
-    linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
-  mask-composite: intersect;
+  -webkit-tap-highlight-color: transparent;
   width: 100%;
   height: 100%;
   display: block;
@@ -424,13 +423,6 @@
     animation: none !important;
   }
 }
-#play canvas {
-  mask-image:
-    linear-gradient(to right, transparent, black 5%, black 95%, transparent),
-    linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
-  mask-composite: intersect;
-  -webkit-tap-highlight-color: transparent;
-}
 #play .outro {
   position: absolute;
   inset: 0;
@@ -586,4 +578,13 @@
 }
 #play .lowLife meter::-moz-meter-bar {
   background: #ff7692;
+}
+
+@container (max-width: 320px) {
+  #play .hud {left:2%;right:2%;gap:2cqw;font-size:clamp(7px,3cqw,10px)}
+  #play .scorePanel {width:43cqw}
+  #play .scoreValue #points {font-size:4cqw}
+  #play .scoreGain {font-size:3cqw}
+  #play .hud #life {margin-left:0}
+  #play .hud button {min-width:36px;min-height:36px;width:36px}
 }

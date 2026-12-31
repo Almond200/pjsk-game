@@ -25,7 +25,7 @@ export function setupOptions(prefs) {
    .map((tab) => `<button data-tab="${tab}">${tab}</button>`)
    .join("")}</div>
  <div class="optBody"><div class="audition">
- <canvas aria-label="Practice tapping notes"></canvas>
+ <div class="previewFrame"><canvas aria-label="Practice tapping notes"></canvas></div>
  <div id="latency" aria-live="polite">Tap at the line to check timing</div>
  <button id="listen">Enable preview clicks</button>
  <p>Positive offset delays notes relative to clicks. If taps read late, increase the offset.</p>
@@ -55,8 +55,8 @@ export function setupOptions(prefs) {
   };
   function sizePreview() {
     setBackdrop(canvas, settings);
-    canvas.classList.toggle("fixed-aspect", settings.fixedAspect);
-    canvas.style.transform = `scale(${settings.screenSize / 100})`;
+    canvas.parentElement.classList.toggle("fixed-aspect", settings.fixedAspect);
+    canvas.style.setProperty("--preview-size", settings.screenSize + "%");
   }
   function resetPreview() {
     sizePreview();
