@@ -4,7 +4,7 @@ import {
   timingColors,
   timingLabel,
 } from "./judgment.js";
-import { laneIndex, travelTime } from "./options.js";
+import { judgmentWidth, laneIndex, travelTime } from "./options.js";
 import { grades, position, widthAt } from "./engine.js";
 const mint = "#6fe0be",
   pink = "#ff90b4",
@@ -37,20 +37,28 @@ export function ribbonTimes(n, start, end) {
   times.push(end);
   return times;
 }
+const horizon = 0.1;
+const hitLine = 0.81;
+
+// Preserve some motion at the far end so rapid runs stay distinguishable.
+// Continue past the pads without pinning overdue notes to the bottom.
+export function laneDepth(progress) {
+  return progress * (0.48 + 0.52 * progress);
+}
 export function draw(ctx, run, time, settings, preview = false) {
   const travel = travelTime(settings);
   const full = settings.effects === "Standard" && !settings.lightweight;
   const glow = settings.effects !== "Off";
   const w = ctx.canvas.clientWidth,
     h = ctx.canvas.clientHeight;
-  const unit = (w * 0.92) / 12,
+  const unit = judgmentWidth(w, h) / 12,
     size = Math.min(h * 0.049, w * 0.073);
   const point = (lane, ms) => {
-    const q = Math.max(0, Math.min(1.18, 1 - ms / travel));
-    const z = 0.29 * q + 0.71 * q * q;
+    const q = Math.max(0, 1 - ms / travel);
+    const z = laneDepth(q);
     return [
       w / 2 + (lane - 6) * unit * (0.24 + 0.76 * z),
-      h * (0.15 + 0.68 * z),
+      h * (horizon + (hitLine - horizon) * z),
     ];
   };
   function shape(points, color, stroke = 0) {
@@ -97,11 +105,11 @@ export function draw(ctx, run, time, settings, preview = false) {
   ctx.fillStyle = "rgba(0,0,0," + (1 - settings.brightness / 100) + ")";
   ctx.fillRect(0, 0, w, h);
   ctx.globalAlpha = settings.lanes / 100;
-  strip(0, 12, travel, -travel * 0.15, "#111528df");
+  strip(0, 12, travel, -travel * 0.18, "#111528df");
   ctx.globalAlpha = 1;
   for (let i = 0; i <= 12; i++)
     shape(
-      [point(i, travel), point(i, -travel * 0.15)],
+      [point(i, travel), point(i, -travel * 0.18)],
       i % 3 ? "#ffffff19" : "#b4cafa60",
       i === 0 || i === 12 ? 3 : 1,
     );
@@ -116,7 +124,7 @@ export function draw(ctx, run, time, settings, preview = false) {
     for (let t = Math.ceil(time / beat) * beat; t < time + travel; t += beat)
       strip(0, 12, t - time, t - time - travel * 0.002, "#ffffff35");
   // Keep the twelve contact pads centered on the input line at every speed.
-  const pad = travel * 0.021;
+  const pad = travel * 0.029;
   strip(0, 12, pad, -pad, "#131930de");
   strip(0, 12, pad, pad * 0.85, "#c2d7ff");
   strip(0, 12, -pad * 0.85, -pad, "#a2b8ff");
@@ -146,7 +154,7 @@ export function draw(ctx, run, time, settings, preview = false) {
   }
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, h * (0.15 + 0.005 * settings.cover), w, h);
+  ctx.rect(0, h * (horizon + 0.005 * settings.cover), w, h);
   ctx.clip();
   ctx.globalAlpha = settings.ribbon / 100;
   for (let i = run.firstHold; i < run.holds.length; i++) {
@@ -217,8 +225,8 @@ export function draw(ctx, run, time, settings, preview = false) {
       strip(
         position(n, a) - width / 2,
         position(n, a) + width / 2,
-        6,
-        -6,
+        travel * 0.009,
+        -travel * 0.009,
         mint,
       );
   }
@@ -407,7 +415,7 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.lineJoin = "round";
     ctx.lineWidth = Math.max(2, px * 0.14);
     ctx.strokeStyle = "#161633e0";
-    ctx.strokeText(text, w / 2, h * 0.69);
+    ctx.strokeText(text, w / 2, h * (hitLine - 0.15));
     let fill = colors[e.g];
     if (e.g === 0) {
       const half = ctx.measureText(text).width / 2;
@@ -417,14 +425,14 @@ export function draw(ctx, run, time, settings, preview = false) {
       );
     }
     ctx.fillStyle = fill;
-    ctx.fillText(text, w / 2, h * 0.69);
+    ctx.fillText(text, w / 2, h * (hitLine - 0.15));
     ctx.restore();
   }
   const timing = settings.details && timingLabel(run.timing, time);
   if (timing) {
     const px = Math.min(w * 0.064, Math.max(13, size * 0.78));
     const x = w / 2,
-      y = h * 0.745;
+      y = h * (hitLine - 0.09);
     ctx.save();
     ctx.font = "900 " + px + 'px "Nunito Variable", sans-serif';
     ctx.textAlign = "center";

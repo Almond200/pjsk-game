@@ -59,8 +59,13 @@ export function options(saved = {}) {
     }
   return result;
 }
+// Approximate visible frames at 60 fps with no cover, speeds 1 through 12.
+// Community measurements: https://note.com/nurumayuuu_/n/n0f910506a55b
+const frames = [240, 214, 189, 165, 142, 120, 98, 79, 61, 45, 30, 22];
 export function travelTime({ speed }) {
-  return 1550 * Math.pow(0.78, speed - 8);
+  const i = Math.min(Math.floor(speed) - 1, frames.length - 2);
+  const fraction = speed - (i + 1);
+  return ((frames[i] + fraction * (frames[i + 1] - frames[i])) * 1000) / 60;
 }
 export function prepareChart(chart, settings) {
   if (!settings.mirror) return chart;
@@ -82,7 +87,12 @@ export function recordLane(run, id, x, t) {
   if (!last || laneIndex(last.x) !== lane) run.pulses[lane] = t;
 }
 
-// The judgment line occupies 92% of the visible canvas, centered in its frame.
+// Limit horizontal stretch on wide displays. Use the same proportions
+// for unscaled canvas drawing and the scaled pointer bounding rectangle.
+export function judgmentWidth(width, height) {
+  return Math.min(width * 0.82, height * 1.24);
+}
 export function touchLane(clientX, rect) {
-  return 6 + (12 * ((clientX - rect.left) / rect.width - 0.5)) / 0.92;
+  const dx = clientX - rect.left - rect.width / 2;
+  return 6 + (12 * dx) / judgmentWidth(rect.width, rect.height);
 }

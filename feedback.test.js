@@ -7,7 +7,9 @@ import {
   travelTime,
   laneIndex,
   touchLane,
+  judgmentWidth,
 } from "./src/game/options.js";
+import { laneDepth } from "./src/game/stage.js";
 import { waveform } from "./src/game/sound.js";
 const note = { kind: "tap", x: 3, t: 500, width: 2 };
 function setup(notes = [note]) {
@@ -91,7 +93,11 @@ test("mirror maps slide endpoints and flicks without modifying source data", () 
 });
 test("speed affects travel time only, invalid saved options use defaults", () => {
   const ms = (speed) => travelTime(options({ speed }));
-  assert.equal(ms(8), 1550);
+  assert.equal(ms(1), 4000);
+  assert.equal(ms(11), 500);
+  assert.ok(Math.abs(ms(11.65) - 413.33) < 0.01);
+  for (let step = 101; step <= 1200; step++)
+    assert.ok(ms(step / 100) < ms((step - 1) / 100));
   assert.ok(ms(12) < ms(8) && ms(8) < ms(1));
   assert.deepEqual(
     options({ master: -9, skin: "other", speed: "10", ap: 1 }),
@@ -122,14 +128,34 @@ test("all sounds have bounded samples and decay to silence", () => {
 test("screen size keeps all twelve lane centers aligned inside the border", () => {
   assert.equal(options().screenSize, 100);
   assert.equal(options({ screenSize: 0 }).screenSize, 100);
-  for (const percent of [50, 75, 100]) {
-    const width = (960 * options({ screenSize: percent }).screenSize) / 100;
-    const rect = { width, left: (960 - width) / 2 };
-    for (let lane = 0; lane < 12; lane++) {
-      const x = rect.left + width * (0.04 + (0.92 * (lane + 0.5)) / 12);
-      assert.equal(laneIndex(touchLane(x, rect)), lane);
+  for (const [w, h] of [
+    [1322, 952],
+    [960, 540],
+    [2400, 1080],
+    [390, 844],
+  ]) {
+    for (const scale of [0.5, 0.75, 1]) {
+      const rect = {
+        width: w * scale,
+        height: h * scale,
+        left: (w * (1 - scale)) / 2,
+      };
+      const span = judgmentWidth(w, h);
+      assert.ok(span <= 1.24 * h && span <= w);
+      for (let lane = 0; lane < 12; lane++) {
+        const x = w / 2 + (span * scale * (lane - 5.5)) / 12;
+        assert.equal(laneIndex(touchLane(x, rect)), lane);
+      }
     }
   }
+});
+
+test("dense runs remain separated at the horizon at speed 11.65", () => {
+  assert.equal(laneDepth(0), 0);
+  assert.equal(laneDepth(1), 1);
+  const gap = 38 / travelTime({ speed: 11.65 });
+  assert.ok(laneDepth(gap) > 0.045);
+  assert.ok(laneDepth(1.2) > laneDepth(1.18));
 });
 
 test("screen size and fixed aspect never change approach time", () => {
