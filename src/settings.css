@@ -80,7 +80,7 @@
 #options canvas.fixed-aspect {
   height: auto;
   min-height: 0;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1322 / 952;
   align-self: center;
 }
 #latency {

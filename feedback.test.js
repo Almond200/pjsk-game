@@ -8,6 +8,7 @@ import {
   laneIndex,
   touchLane,
   judgmentWidth,
+  reference,
 } from "./src/game/options.js";
 import { laneDepth } from "./src/game/stage.js";
 import { waveform } from "./src/game/sound.js";
@@ -185,4 +186,18 @@ test("hold bends stay anchored between frames even for rapid reversals", async (
   assert.ok(first.includes(103) && first.includes(115));
   const shared = (t) => t > 41 && t < 235;
   assert.deepEqual(first.filter(shared), next.filter(shared));
+});
+
+test("fixed frame preserves reference landmarks and touch centers at every scale", () => {
+  assert.equal(reference.horizon * 952, 150);
+  assert.equal(reference.hitLine * 952, 692);
+  for (const scale of [1, 0.75, 0.5]) {
+    const rect = { width: 1322 * scale, height: 952 * scale, left: 123 };
+    const width = judgmentWidth(rect.width, rect.height, true);
+    assert.equal(width, 1030 * scale);
+    for (let lane = 0; lane < 12; lane++) {
+      const x = rect.left + scale * (146 + ((lane + 0.5) * 1030) / 12);
+      assert.ok(Math.abs(touchLane(x, rect, true) - lane - 0.5) < 1e-10);
+    }
+  }
 });

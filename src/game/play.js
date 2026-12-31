@@ -316,7 +316,7 @@ export function play(original, show) {
             e.pointerId,
             (Math.abs(t - elapsed) < 250 ? t : performance.now() - start) -
               settings.offset,
-            touchLane(event.clientX, rect),
+            touchLane(event.clientX, rect, settings.fixedAspect),
             event.clientX,
             event.clientY,
             (Math.max(9, Math.min(18, rect.width * 0.018)) * 100) /

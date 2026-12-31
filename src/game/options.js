@@ -12,7 +12,7 @@ export const groups = {
   },
   Display: {
     screenSize: ["Screen size", 100, 50, 100, 5, "%"],
-    fixedAspect: ["Fix aspect ratio (16:9)", false],
+    fixedAspect: ["Fix aspect ratio", false],
     details: ["Early / Late / Wrong flick direction", true],
     skin: ["Note style", "Glass", ["Glass", "Solid"]],
     effects: ["Hit effects", "Standard", ["Standard", "Subtle", "Off"]],
@@ -89,10 +89,19 @@ export function recordLane(run, id, x, t) {
 
 // Limit horizontal stretch on wide displays. Use the same proportions
 // for unscaled canvas drawing and the scaled pointer bounding rectangle.
-export function judgmentWidth(width, height) {
+// Measurements in the supplied 1322 × 952 landscape reference, centered
+// to remove the slight tilt of the photographed screen.
+export const reference = {
+  horizon: 150 / 952,
+  hitLine: 692 / 952,
+  farScale: 145 / 1030,
+  width: 1030 / 1322,
+};
+export function judgmentWidth(width, height, fixedAspect = false) {
+  if (fixedAspect) return width * reference.width;
   return Math.min(width * 0.82, height * 1.24);
 }
-export function touchLane(clientX, rect) {
+export function touchLane(clientX, rect, fixedAspect = false) {
   const dx = clientX - rect.left - rect.width / 2;
-  return 6 + (12 * dx) / judgmentWidth(rect.width, rect.height);
+  return 6 + (12 * dx) / judgmentWidth(rect.width, rect.height, fixedAspect);
 }

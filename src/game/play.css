@@ -21,8 +21,8 @@
 }
 #play.fixed-aspect .playfield {
   margin: auto;
-  width: min(100vw, 177.77778dvh);
-  height: min(100dvh, 56.25vw);
+  width: min(100vw, calc(100dvh * 1322 / 952));
+  height: min(100dvh, calc(100vw * 952 / 1322));
 }
 #play .sheet.countdown {
   background: #080b1444;

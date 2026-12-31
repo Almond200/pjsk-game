@@ -103,7 +103,7 @@ export function setupOptions(prefs) {
         action,
         e.pointerId,
         t,
-        touchLane(e.clientX, rect),
+        touchLane(e.clientX, rect, settings.fixedAspect),
         e.clientX,
         e.clientY,
       );
