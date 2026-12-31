@@ -193,7 +193,9 @@ export function setupOptions(prefs) {
     const key = e.target.dataset.key;
     if (tab !== "Audio") return;
     const family = key.replace("Sound", "");
-    const kind = { hold: "head", hits: "tap", master: "tap" }[family] || family;
+    const kind =
+      { hold: "head", hits: "tap", master: "tap", cues: "countdown" }[family] ||
+      family;
     if (
       ![
         "haptic",

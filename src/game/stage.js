@@ -66,14 +66,19 @@ export function ribbonEdge(ctx, edge, opposite, radius) {
   ctx.lineTo(...edge.at(-1));
 }
 
-const flexible = { hitLine: 0.81 };
-
 // Preserve some motion at the far end so rapid runs stay distinguishable.
 // Continue past the pads without pinning overdue notes to the bottom.
 export function laneDepth(progress) {
   return progress * (0.48 + 0.52 * progress);
 }
-export function draw(ctx, run, time, settings, preview = false) {
+export function draw(
+  ctx,
+  run,
+  time,
+  settings,
+  preview = false,
+  resuming = false,
+) {
   const travel = travelTime(settings);
   const full = settings.effects === "Standard" && !settings.lightweight;
   const glow = settings.effects !== "Off";
@@ -82,9 +87,9 @@ export function draw(ctx, run, time, settings, preview = false) {
   const frame = preview
     ? { width: w, height: h }
     : playBounds({ width: w, height: h }, settings);
-  const layout = settings.fixedAspect ? reference : flexible;
+
   const relativeHeight = frame.height / h;
-  const hitLine = 0.5 + (layout.hitLine - 0.5) * relativeHeight;
+  const { hitLine } = reference;
   // Continue the road through the frame margins. A narrow vanishing point
   // leaves the top corners free for the HUD, even on a wide display.
   const horizon = 0.5 + (0.025 - 0.5) * relativeHeight;
@@ -231,6 +236,8 @@ export function draw(ctx, run, time, settings, preview = false) {
     const a = Math.max(time, n.t),
       b = Math.min(time + travel, n.end);
     const width = widthAt(n, a);
+    const critical = n.gold || n.parts?.[0]?.gold;
+    const tint = critical ? amber : mint;
     const edge = (t, side) =>
       point(position(n, t) + (side * widthAt(n, t)) / 2, t - time);
     const times = ribbonTimes(n, a, b);
@@ -244,7 +251,11 @@ export function draw(ctx, run, time, settings, preview = false) {
     left.reverse();
     ribbonEdge(ctx, right, left, radius);
     ctx.closePath();
-    ctx.fillStyle = n.guide ? "#91bcff77" : "#60dabb77";
+    ctx.fillStyle = n.guide
+      ? "#91bcff77"
+      : critical
+        ? "#ffcf59ac"
+        : "#60dabb96";
     if (n.guide) ctx.globalAlpha = settings.guide / 100;
     ctx.fill();
     if (n.guide) {
@@ -255,7 +266,7 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.lineWidth = Math.max(1.25, size * 0.045);
-    ctx.strokeStyle = mint;
+    ctx.strokeStyle = tint;
     for (const [edge, opposite] of [
       [left, right],
       [right, left],
@@ -273,8 +284,15 @@ export function draw(ctx, run, time, settings, preview = false) {
         ctx.save();
         ctx.globalAlpha = full ? 0.85 : 0.55;
         ctx.shadowBlur = full ? size * 0.55 : 0;
-        ctx.shadowColor = mint;
-        ctx.strokeStyle = mint;
+        ctx.shadowColor = tint;
+        ctx.fillStyle = tint;
+        ctx.fillRect(
+          x - width * unit * 0.48,
+          y - size * 0.1,
+          width * unit * 0.96,
+          size * 0.2,
+        );
+        ctx.strokeStyle = tint;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.ellipse(
@@ -298,7 +316,7 @@ export function draw(ctx, run, time, settings, preview = false) {
                 [cx, cy],
                 [cx, cy - size * 0.18],
               ],
-              mint,
+              tint,
               2.5,
             );
           }
@@ -312,7 +330,7 @@ export function draw(ctx, run, time, settings, preview = false) {
         position(n, a) + width / 2,
         travel * 0.009,
         -travel * 0.009,
-        mint,
+        tint,
       );
   }
   ctx.globalAlpha = 1;
@@ -433,6 +451,46 @@ export function draw(ctx, run, time, settings, preview = false) {
       const q = Math.max(0, (time - e.t) / 480);
       ctx.globalAlpha = Math.max(0, 1 - q);
       const [cx, cy] = point(e.x, 0);
+      const tint = e.gold
+        ? amber
+        : e.kind === "flick"
+          ? pink
+          : e.kind === "tap"
+            ? "#b4a5ff"
+            : mint;
+      // A short glow across the actual hit width, then an expanding diamond.
+      if (full && q < 0.55 && e.kind !== "tick" && e.kind !== "trace") {
+        ctx.save();
+        ctx.globalAlpha = (1 - q / 0.55) ** 2;
+        const half = (e.width * unit) / 2;
+        const burst = ctx.createLinearGradient(0, cy - size * 2, 0, cy + size);
+        burst.addColorStop(0, tint + "00");
+        burst.addColorStop(0.65, tint);
+        burst.addColorStop(0.7, "#ffffff");
+        burst.addColorStop(1, tint + "00");
+        shape(
+          [
+            [cx - half, cy + size],
+            [cx - half * 0.78, cy - size * 2],
+            [cx + half * 0.78, cy - size * 2],
+            [cx + half, cy + size],
+          ],
+          burst,
+        );
+        const r = size * (0.6 + q * 3);
+        shape(
+          [
+            [cx - r, cy],
+            [cx, cy - r * 0.6],
+            [cx + r, cy],
+            [cx, cy + r * 0.6],
+            [cx - r, cy],
+          ],
+          tint,
+          2,
+        );
+        ctx.restore();
+      }
       if (e.kind === "flick") {
         ctx.save();
         ctx.translate(cx, cy);
@@ -445,7 +503,7 @@ export function draw(ctx, run, time, settings, preview = false) {
               [0, y - size * 0.52],
               [size * 0.67, y],
             ],
-            pink,
+            tint,
             Math.max(2, size * 0.15),
           );
         }
@@ -462,7 +520,7 @@ export function draw(ctx, run, time, settings, preview = false) {
             [cx, cy + r],
             [cx - r, cy],
           ],
-          mint,
+          tint,
           2.5,
         );
         continue;
@@ -551,7 +609,7 @@ export function draw(ctx, run, time, settings, preview = false) {
     ctx.fillText(timing, x, y);
     ctx.restore();
   }
-  if (!preview && time < 2000)
+  if (!preview && !resuming && time < 2000)
     label(String(Math.ceil((2000 - time) / 500)), w / 2, h * 0.48, size * 2);
   if (run.combo && settings.combo && !preview) {
     const x = w * (settings.fixedAspect ? 0.85 : 0.886),

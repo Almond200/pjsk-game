@@ -126,7 +126,7 @@ export class Run {
     this.combo = g < 2 ? this.combo + 1 : 0;
     this.best = Math.max(this.best, this.combo);
     if (this.combo) this.lastComboTime = t;
-    if (g < 3) this.onHit?.(n.kind);
+    if (g < 3) this.onHit?.(n.kind, n.gold);
     else if (g === 3 && (n.kind === "head" || n.kind === "tap"))
       this.onHit?.("empty");
     const damage =
@@ -139,6 +139,8 @@ export class Run {
       ),
     );
     this.effects.push({
+      width: n.width,
+      gold: n.gold,
       x: n.x,
       kind: n.kind,
       dir: n.dir,

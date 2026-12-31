@@ -62,7 +62,15 @@ export function play(original, show) {
     canvas.width = canvas.clientWidth * dpr;
     canvas.height = canvas.clientHeight * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (run) draw(ctx, run, elapsed - settings.offset, settings);
+    if (run)
+      draw(
+        ctx,
+        run,
+        elapsed - settings.offset,
+        settings,
+        false,
+        sheet.classList.contains("countdown"),
+      );
   }
   resize();
   window.addEventListener("resize", resize, opts);
@@ -101,7 +109,8 @@ export function play(original, show) {
     updateScore(0, 0);
     progress.value = 0;
     skillLabel.hidden = true;
-    run.onHit = (kind) => {
+    run.onHit = (kind, gold) => {
+      if (gold) sound.play("critical", settings);
       sound.play(kind, settings);
       if (settings.haptic && kind !== "empty" && kind !== "tick")
         navigator.vibrate?.(8);
@@ -133,10 +142,27 @@ export function play(original, show) {
     sheet.className = "sheet countdown";
     sheet.innerHTML = '<strong role="status"></strong>';
     const label = sheet.firstElementChild;
-    draw(ctx, run, elapsed - settings.offset, settings);
+    // The chart clock is frozen. Retire old feedback before the count-in.
+    run.effects.length = 0;
+    run.timing = null;
+    run.pulses.fill(-Infinity);
+    draw(ctx, run, elapsed - settings.offset, settings, false, true);
     function count(value) {
       if (!value) return begin();
       label.textContent = value;
+      sound.play("countdown", settings);
+      if (
+        settings.effects === "Standard" &&
+        !settings.lightweight &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        label.animate(
+          [
+            { transform: "scale(1.14)", opacity: 0.55 },
+            { transform: "scale(1)", opacity: 1 },
+          ],
+          { duration: 180, easing: "ease-out" },
+        );
       introTimer = setTimeout(() => count(value - 1), 1000);
     }
     count(3);
@@ -234,13 +260,16 @@ export function play(original, show) {
     }
     lastFrame = elapsed;
     draw(ctx, run, elapsed - settings.offset, settings);
+    const activated =
+      run.skill && run.skill !== currentSkill && run.skill.key !== "off";
+    if (activated) sound.play("skill", settings);
     const skill = settings.skills && run.skill;
     const visible = Boolean(skill && skill.key !== "off");
     if (skillLabel.hidden !== !visible) skillLabel.hidden = !visible;
     if (visible) {
       if (skill !== currentSkill || currentBonus !== skill.bonus) {
         currentBonus = skill.bonus;
-        currentSkill = skill;
+
         skillLabel.style.setProperty("--card", skill.color);
         skillLabel.querySelector(".skillSlot").textContent = skill.encore
           ? "Leader · Encore"
@@ -257,6 +286,7 @@ export function play(original, show) {
         Math.min(1, Math.max(0, remaining)),
       );
     }
+    currentSkill = run.skill;
     updateScore(run.score, elapsed);
     updateLife();
     progress.value = elapsed;

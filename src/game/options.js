@@ -40,6 +40,7 @@ export const groups = {
     previewVolume: ["Preview volume", 62, 0, 100, 1, "%"],
     beatSound: ["Beat sound", "Pulse", ["Pulse", "Click"]],
     beat: ["Beat volume", 55, 0, 100, 1, "%"],
+    cues: ["Countdown and skill cues", 55, 0, 100, 1, "%"],
     hits: ["Note sounds", 85, 0, 100, 1, "%"],
     empty: ["Empty taps", 55, 0, 100, 1, "%"],
     menu: ["Menu sounds", 25, 0, 100, 1, "%"],
@@ -97,7 +98,8 @@ export function recordLane(run, id, x, t) {
 // Measurements in the supplied 1322 × 952 landscape reference, centered
 // to remove the slight tilt of the photographed screen.
 export const reference = {
-  hitLine: 692 / 952,
+  // Anchor to the viewport even when the playable area shrinks.
+  hitLine: 0.8,
   width: 1030 / 1322,
 };
 // Scale the playable area, never the canvas that draws its surroundings.

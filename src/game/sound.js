@@ -2,6 +2,9 @@ import { menuPlayer } from "./menu.js";
 import { recording, startMusic } from "./music.js";
 // Short original transient effects. Pre-render buffers once for instant replay.
 const shapes = {
+  countdown: [0.105, 930, 720, 0.06, 0.33],
+  skill: [0.23, 440, 1880, 0.04, 0.2],
+  critical: [0.15, 3100, 1950, 0.12, 0.23],
   beat: [0.19, 285, 152, 0.005, 0.59],
   accent: [0.21, 325, 164, 0.009, 0.74],
   click: [0.032, 740, 420, 0.28, 0.24],
@@ -79,11 +82,13 @@ export function createSound() {
   }
   function play(kind, s, delay = 0) {
     const channel =
-      kind === "accent"
-        ? "beat"
-        : ["beat", "empty", "menu"].includes(kind)
-          ? kind
-          : "hits";
+      kind === "countdown" || kind === "skill"
+        ? "cues"
+        : kind === "accent"
+          ? "beat"
+          : ["beat", "empty", "menu"].includes(kind)
+            ? kind
+            : "hits";
     const volume = (s.master * s[channel]) / 10000;
     if (!ctx || !volume) return;
     const source = ctx.createBufferSource(),

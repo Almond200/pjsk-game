@@ -108,6 +108,9 @@ test("speed affects travel time only, invalid saved options use defaults", () =>
 });
 test("all sounds have bounded samples and decay to silence", () => {
   for (const kind of [
+    "countdown",
+    "skill",
+    "critical",
     "empty",
     "beat",
     "accent",
@@ -190,7 +193,7 @@ test("hold bends stay anchored between frames even for rapid reversals", async (
 });
 
 test("fixed frame preserves reference landmarks and touch centers at every scale", () => {
-  assert.equal(reference.hitLine * 952, 692);
+  assert.equal(reference.hitLine, 0.8);
   for (const scale of [1, 0.75, 0.5]) {
     const rect = { width: 1322 * scale, height: 952 * scale, left: 123 };
     const width = judgmentWidth(rect.width, rect.height, true);
@@ -268,4 +271,14 @@ test("full viewport rendering keeps scaled touch lanes centered", () => {
       }
     }
   }
+});
+
+test("critical hits expose their accent and lane width without changing the hit kind", () => {
+  const { r } = setup([{ ...note, gold: true }]);
+  const sounds = [];
+  r.onHit = (kind, gold) => sounds.push([kind, gold]);
+  r.input("down", 1, 500, 3, 50, 100);
+  assert.deepEqual(sounds, [["tap", true]]);
+  assert.equal(r.effects[0].width, 2);
+  assert.equal(r.effects[0].gold, true);
 });
