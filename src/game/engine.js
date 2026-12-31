@@ -151,30 +151,37 @@ export class Run {
   // Record passes between samples, including a fast swipe that enters and
   // leaves a trace before the next animation frame. Never bridge two fingers.
   contactPath(a, b) {
+    let touched = false;
     for (let i = this.cursor; i < this.notes.length; i++) {
       const n = this.notes[i];
       if (n.t > b.t + grace.trace) break;
-      if (!contact(n) || n.done || b.t > n.t + n.limit || b.t < n.t - n.limit)
-        continue;
-      if (inside(n, b.x)) {
+      if (!contact(n) || n.done || b.t < n.t - n.limit) continue;
+      const deadline = n.t + n.limit;
+      if (b.t <= deadline && inside(n, b.x)) {
         n.hitTime ??= b.t;
+        touched = true;
         continue;
       }
-      if (!a || b.t < a.t) continue;
-      // A long silence is a resting finger, not a slow sweep across the board.
+      if (!a || a.t > deadline || b.t < a.t) continue;
+      // Clip both ends of the swipe to the timing window. The next device
+      // sample may arrive after the deadline even for an on-time crossing.
       const dt = b.t - a.t;
       if (dt > 80) continue;
-      // Clip the segment to the early edge, then test the whole lane span.
-      const from =
-        dt === 0
-          ? a.x
-          : a.x + (b.x - a.x) * Math.max(0, (n.t - n.limit - a.t) / dt);
+      const start = Math.max(a.t, n.t - n.limit);
+      const end = Math.min(b.t, deadline);
+      const at = (t) => a.x + ((b.x - a.x) * (t - a.t)) / dt;
+      const from = dt ? at(start) : a.x;
+      const to = dt ? at(end) : b.x;
       const nearest = Math.max(
-        Math.min(from, b.x),
-        Math.min(n.x, Math.max(from, b.x)),
+        Math.min(from, to),
+        Math.min(n.x, Math.max(from, to)),
       );
-      if (inside(n, nearest)) n.hitTime ??= b.t;
+      if (inside(n, nearest)) {
+        n.hitTime ??= end;
+        touched = true;
+      }
     }
+    return touched;
   }
   advance(t) {
     while (this.holds[this.firstHold]?.end < t) this.firstHold++;
@@ -220,7 +227,8 @@ export class Run {
     if (!previous && action !== "down") return;
     if (action === "down" || (action === "move" && previous))
       recordLane(this, id, x, t);
-    if (action === "down" || (previous && action !== "cancel"))
+    const touched =
+      action !== "cancel" &&
       this.contactPath(action === "down" ? null : previous, p);
     this.advance(t - 0.001);
     if (action === "down") {
@@ -231,7 +239,7 @@ export class Run {
         (n) => n.kind === "tap" || n.kind === "head",
       );
       if (n) this.award(n, judge(n.kind, t - n.t), t);
-      else this.onHit?.("empty");
+      else if (!touched) this.onHit?.("empty");
     } else {
       const hand = this.hands.get(id);
       if (!hand) return;

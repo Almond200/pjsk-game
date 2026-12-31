@@ -282,3 +282,12 @@ test("critical hits expose their accent and lane width without changing the hit 
   assert.equal(r.effects[0].width, 2);
   assert.equal(r.effects[0].gold, true);
 });
+
+test("direct trace touches do not also play an empty-tap sound", () => {
+  for (const t of [450, 500, 540]) {
+    const { r, heard } = setup([{ ...note, kind: "trace" }]);
+    r.input("down", 1, t, 3, 100, 100);
+    r.advance(600);
+    assert.deepEqual(heard, ["trace"]);
+  }
+});

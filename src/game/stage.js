@@ -344,7 +344,9 @@ export function draw(
     if (dt > travel) break;
     if (n.done) continue;
     const offset =
-      n.kind === "trace" || n.kind === "tick" ? Math.max(dt, 0) : dt;
+      n.kind === "trace" || n.kind === "tick" || n.kind === "head"
+        ? Math.max(dt, 0)
+        : dt;
     const [x, y] = point(n.x, offset),
       left = point(n.x - n.width / 2, offset)[0],
       width = 2 * (x - left);
@@ -356,21 +358,8 @@ export function draw(
     if (n.kind !== "tick") {
       if (previous && previous.t === n.t && settings.lines)
         shape([point(previous.x, previousOffset), [x, y]], "#c4d9ffba", 2);
-      if (
-        n.kind === "trace" &&
-        previous?.kind === "trace" &&
-        n.t > previous.t &&
-        n.t - previous.t <= 400 &&
-        Math.abs(previous.x - n.x) <= 3
-      ) {
-        ctx.globalAlpha = settings.guide / 100;
-        shape(
-          [point(previous.x, previousOffset), [x, y]],
-          mint,
-          Math.max(2, size * 0.14),
-        );
-        ctx.globalAlpha = 1;
-      }
+      // SUS guide ribbons already encode the path. Proximity alone can
+      // connect independent fingers or draw a shortcut across a bend.
       previous = n;
       previousOffset = offset;
     }

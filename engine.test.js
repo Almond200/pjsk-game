@@ -268,3 +268,27 @@ test("repeated samples of one swipe do not consume a simultaneous second flick",
   touch(r, "move", 525, 5, 2, 60);
   assert.equal(r.combo, 2);
 });
+
+test("sparse trace swipes are clipped at both timing boundaries", () => {
+  for (const [start, end, expected] of [
+    [530, 590, 1],
+    [556, 616, 0],
+    [380, 440, 0],
+    [390, 450, 1],
+  ]) {
+    const r = run(trace);
+    touch(r, "down", start, 2);
+    touch(r, "move", end, 10);
+    r.advance(700);
+    assert.equal(r.counts[0], expected, String(start));
+  }
+});
+test("a fast crossing just before the hold checkpoint deadline counts once", () => {
+  const r = run({ ...hold, x: 6, width: 2 });
+  touch(r, "down", 500, 6);
+  touch(r, "move", 700, 2);
+  touch(r, "move", 750, 2);
+  touch(r, "move", 810, 10);
+  assert.equal(r.combo, 2);
+  assert.equal(r.counts[4], 0);
+});
